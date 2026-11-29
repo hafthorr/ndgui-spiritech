@@ -3,7 +3,7 @@
   <Provides role="prk.chat" />
   <Provides role="prk.floating-combat-text" />
   <Provides role="prk.zone-notice" />
-  <Options category="interface" section="intel">
+  <Options category="interface" id="intel" label="Intel" description="The strip at the top left, and the banner for a tell, your name, or a watch word.">
     <Toggle key="show-strip" label="XP and credits per hour" scope="machine" default="true" hint="The Intel strip at the top left. Turn this off to hide XP/hr, credits/hr, Alts and Log." />
     <Toggle key="show-alerts" label="Name and tell alerts" scope="machine" default="true" hint="The banner when someone says your name, sends a tell, or matches a watch word." />
   </Options>

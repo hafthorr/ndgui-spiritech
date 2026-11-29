@@ -9,6 +9,12 @@ local core = here .. "/../../Packages/Core"
 local fail = 0
 local function check(cond, msg) print((cond and "PASS " or "FAIL ") .. msg); if not cond then fail = fail + 1 end end
 
+local manifest = io.open(addons .. "/ndgui-intel/package.xml"):read("a")
+check(manifest:find('category="interface" id="intel" label="Intel"', 1, true) ~= nil,
+  "Intel settings create an Interface section")
+check(manifest:find('section="intel"', 1, true) == nil,
+  "Intel settings are not appended to a built-in section named intel")
+
 local storage = {}
 local NOW = 1700000000000
 

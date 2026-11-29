@@ -6,6 +6,10 @@ Screenshot `Pictures/Screenshots/Screenshot_20261128_181334.png`. Buffing a pet 
 
 `fork_windows.py` writes the layout in the Pets branch again. Live client: `notum.ndgui-pets/pet_ncu_slot.xml` added, the Market copy removed. `tests/test_providers.lua` checks the write stays above the Market block. The same 16 generated-package failures. Quit and relaunch. Not tagged.
 
+## Intel options are a created section (2026-11-28)
+
+`section="intel"` appends to a built-in section. There is no built-in section `intel`, so those rows were dropped and search never listed them. A new section is `id` plus `label` under an existing category (`UI/Packages/README.md`, same form as `example.combat-meter` and `spiritech.modern-control-center`). Categories stay the client's. `notum.ndgui-intel/package.xml` now has `category="interface" id="intel" label="Intel"`. Keys are unchanged (`show-strip`, `show-alerts`). After a restart: Options, Interface & HUD, Intel. Combat-text rows stay on the built-in `floating-combat-text` section. Copied into the live package. `tests/test_intel.lua` passes. Not tagged.
+
 ## 0.4.3 (2026-11-28)
 
 Tag `v0.4.3` is `fd048be` (merge of PR 10). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.3.zip` (41 packages, version 0.4.3). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.
