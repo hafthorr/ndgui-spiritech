@@ -30,6 +30,7 @@ ROLES = {
     "Raid": ("prk.raid", "Raid"),
     "Skills": ("prk.skills", "Skills"),
     "Stats": ("prk.stats", "Stats"),
+    "Achievements": ("prk.achievements", "Achievements"),
     "Trade": ("prk.trade", "Trade"),
     "Tradeskills": ("prk.tradeskills", "Tradeskills"),
     "Wear": ("prk.wear", "Wear"),
@@ -435,6 +436,41 @@ def fork(src, role, title):
                 "\t\tshow_order_button(\"confirm_cancel\", false)\n"
                 "\t\tshow_order_button(\"keep_order\", false)\n",
                 "Market/main.lua",
+            )
+        if src == "Achievements" and fn == first_script:
+            # subcategory.xml is only the button. square_buttons wraps it, so ui.load
+            # returns the frame. Text, clicks, and the check hit the button; the
+            # frame is what gets added and destroyed.
+            code = must(
+                code,
+                "local function create_subcategory(entry)\n"
+                "\tlocal sub = {}\n"
+                '\tsub.button = ui.load("subcategory.xml")\n'
+                '\tsub.count = ui.find(sub.button, "subcategory_count")\n'
+                "\tui.add(entry.subs_view, sub.button)\n"
+                "\tui.on_click(sub.button, function()\n"
+                "\t\tpick(entry.name, sub.name)\n"
+                "\tend)\n"
+                "\treturn sub\n"
+                "end\n",
+                "local function create_subcategory(entry)\n"
+                "\tlocal sub = {}\n"
+                '\tsub.root = ui.load("subcategory.xml")\n'
+                '\tsub.button = ui.find(sub.root, "subcategory_button")\n'
+                '\tsub.count = ui.find(sub.button, "subcategory_count")\n'
+                "\tui.add(entry.subs_view, sub.root)\n"
+                "\tui.on_click(sub.button, function()\n"
+                "\t\tpick(entry.name, sub.name)\n"
+                "\tend)\n"
+                "\treturn sub\n"
+                "end\n",
+                "Achievements/main.lua",
+            )
+            code = must(
+                code,
+                "\t\tui.destroy(entry.subs[#entry.subs].button)\n",
+                "\t\tui.destroy(entry.subs[#entry.subs].root)\n",
+                "Achievements/main.lua",
             )
         open(path, "w", encoding="utf-8", newline="\n").write(MARK.format(src=src) + code)
     if creates < 1:

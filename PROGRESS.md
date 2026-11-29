@@ -12,6 +12,14 @@ Screenshot `Downloads/image.png`. The Pets title "i" is a solid white rounded sq
 
 `fork_windows.py` drops that line in the Pets branch, so the icon stays `info.png`. Live client: the line is gone from `notum.ndgui-pets/main.lua`. `tests/test_providers.lua` checks the drop stays above the Market block. Confirmed in game.
 
+## Achievements window and Actions menu (2026-11-28)
+
+Client 0.3.8 grants `prk.achievements` to the control center, and the stock Actions menu toggles the built-in window. The ndGUI menu was an older copy and had no row. A standalone window cannot take the data: it would not receive `achievements_apply` or `achievements_focus`. The unlock toast stays the built-in `AchievementToast` package.
+
+`fork_windows.py` forks `UI/Packages/Achievements` to `notum.ndgui-achievements`. `square_buttons.py` wraps a button and its children together, so the category count stays inside the button and keeps its alignment. Sort and title stay stock (`button_style="select"`). The Actions menu lists Achievements after Stats. The Actions button stays lit while that window is open.
+
+Spiritech does not accept `prk.achievements` as a provider role yet. `logs/client-20261128_232425.log`: `notum.ndgui-achievements` was ignored, "provides an unsupported role." There is no Achievements row under Options, Interface and HUD. The menu opens the built-in window. When that role is allowed, the installed package is the choice, after the player selects it and logs in again. The generated folder is not in git. Live client has `notum.ndgui-achievements` (version 0.4.4, api 0.2.0) and the updated control center. No plain `ndgui-achievements` folder. `Client.xml` was not touched. `lua5.4 tests/test_providers.lua`: Actions menu lists Achievements. The same 16 generated-package failures.
+
 ## 0.4.4 (2026-11-28)
 
 Tag `v0.4.4` is `84b52ad` (merge of PR 11). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.4.zip` (41 packages, version 0.4.4). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.
