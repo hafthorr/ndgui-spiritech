@@ -119,8 +119,22 @@ ui.define("intel.hud", function()
 		return default
 	end
 
+	-- The x and /ndgui hud write hud_hidden. An addon cannot write Options, so that
+	-- checkbox stays On after the x. A change to the checkbox overwrites the flag.
+	local strip_pref
+
 	local function strip_on()
 		return active and setting_on("show-strip", true) and Bus.get("hud_hidden") ~= "1"
+	end
+
+	local function follow_strip_setting()
+		local on = setting_on("show-strip", true)
+		if strip_pref == nil or on == strip_pref then
+			strip_pref = on
+			return
+		end
+		strip_pref = on
+		Bus.set("hud_hidden", on and "0" or "1")
 	end
 
 	-- The Log and Alts windows remember that they were opened. Hiding the strip closes
@@ -428,11 +442,13 @@ ui.define("intel.hud", function()
 			Bus.set("hud_hidden", "1")
 			apply_strip()
 		end)
+		follow_strip_setting()
 		pcall(function()
 			ui.settings.on_change(function()
 				if not built then
 					return
 				end
+				follow_strip_setting()
 				apply_strip()
 				if not setting_on("show-alerts", true) then
 					alert_state.until_ms = 0
@@ -548,7 +564,7 @@ ui.define("intel.hud", function()
 				local hidden = Bus.get("hud_hidden") ~= "1"
 				Bus.set("hud_hidden", hidden and "1" or "0")
 				apply_strip()
-				show_alert("ndgui", hidden and "Intel strip hidden (ndgui hud brings it back)." or "Intel strip shown.")
+				show_alert("ndgui", hidden and "Intel strip hidden. Options, Interface, Intel, or ndgui hud." or "Intel strip shown.")
 			end
 		elseif c == "reset" then
 			rates.reset(now_ms())

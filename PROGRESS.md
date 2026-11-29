@@ -1,5 +1,11 @@
 # Progress
 
+## Intel x and the Options toggle (2026-11-28)
+
+Pirate, 0.4.4. Closing the strip with x sets `hud_hidden`. Options, Interface & HUD, Intel stays On, because an addon cannot write Options. Turning **XP and credits per hour** off and back on called `apply_strip` but left `hud_hidden` at `1`, so the bar stayed hidden. `/ndgui hud` is a separate toggle of that same flag. The game still prints `Unknown command 'ndgui hud'`; the chat role reads that line. The quoted form is covered in `tests/test_intel.lua`.
+
+`follow_strip_setting` remembers the last `show-strip` value. When that checkbox changes, it overwrites `hud_hidden` (on clears the x, off hides). Changing alerts or combat text does not. The x, a later login, and `/ndgui hud` are unchanged while the checkbox stays On. Hint and the x tooltip say the Intel option brings the bar back. Copied `hud.lua`, `package.xml`, and `hud_strip.xml` into `notum.ndgui-intel`. Restart. Not tagged.
+
 ## Pets title icon is a white box (2026-11-28)
 
 Screenshot `Downloads/image.png`. The Pets title "i" is a solid white rounded square. Stock `main.lua` does `ui.image(frame.icon, "gfx://GFX_GUI_WINDOW_ICON_PET")`. That atlas graphic is an opaque white plate (corners 85/192, the rest 255): no green color key and no glyph. The stock window tints it. The ndGUI frame's icon is `window/info.png`, so the swap paints the white plate over the info mark. The menu on `frame.icon` still works.
