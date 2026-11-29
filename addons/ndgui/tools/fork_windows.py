@@ -360,6 +360,18 @@ def fork(src, role, title):
             if old_vis not in code:
                 raise SystemExit(f"{src}: pet button visibility changed shape")
             code = code.replace(old_vis, new_vis, 1)
+            # The pet NCU strip loads this template from the Pets package.
+            open(os.path.join(ddir, "pet_ncu_slot.xml"), "w", encoding="utf-8", newline="\n").write(
+                '<?xml version="1.0" encoding="utf-8"?>\n<root>\n'
+                '  <View name="ndgui_slotcell" view_layout="stacked" '
+                'min_size="Point(26,18)" max_size="Point(26,18)">\n'
+                '    <BitmapView name="ndgui_slot_back" interactive="false" '
+                'image="library://notum.ndgui-lib/slots/open_46x30.png" '
+                'min_size="Point(26,18)" max_size="Point(26,18)" />\n'
+                '    <ItemSlotView name="ndgui_slot" min_size="Point(26,18)" max_size="Point(26,18)" '
+                'slot_gfx="" icon_inset="4" icon_inset_y="5" icon_fit="cover" overlay_inset="3" />\n'
+                "  </View>\n</root>\n"
+            )
         if src == "Market" and fn == "main.lua":
             # ui.visible on these Buttons hides the label and leaves the frame. Confirm
             # and Keep start hidden, and the visibility hook never sees that frame:
@@ -415,17 +427,6 @@ def fork(src, role, title):
                 "\t\tshow_order_button(\"confirm_cancel\", false)\n"
                 "\t\tshow_order_button(\"keep_order\", false)\n",
                 "Market/main.lua",
-            )
-            open(os.path.join(ddir, "pet_ncu_slot.xml"), "w", encoding="utf-8", newline="\n").write(
-                '<?xml version="1.0" encoding="utf-8"?>\n<root>\n'
-                '  <View name="ndgui_slotcell" view_layout="stacked" '
-                'min_size="Point(26,18)" max_size="Point(26,18)">\n'
-                '    <BitmapView name="ndgui_slot_back" interactive="false" '
-                'image="library://notum.ndgui-lib/slots/open_46x30.png" '
-                'min_size="Point(26,18)" max_size="Point(26,18)" />\n'
-                '    <ItemSlotView name="ndgui_slot" min_size="Point(26,18)" max_size="Point(26,18)" '
-                'slot_gfx="" icon_inset="4" icon_inset_y="5" icon_fit="cover" overlay_inset="3" />\n'
-                "  </View>\n</root>\n"
             )
         open(path, "w", encoding="utf-8", newline="\n").write(MARK.format(src=src) + code)
     if creates < 1:
