@@ -1,14 +1,18 @@
 # Progress
 
+## 0.4.4 (2026-11-28)
+
+Tag `v0.4.4` is `84b52ad` (merge of PR 11). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.4.zip` (41 packages, version 0.4.4). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.
+
 ## Grious: Pets dies when a pet is buffed (2026-11-28)
 
 Screenshot `Pictures/Screenshots/Screenshot_20261128_181334.png`. Buffing a pet with the Pets window open failed `notum.ndgui-pets`. The NCU strip's first cell loads `pet_ncu_slot.xml` from that package. Commit `881df7c` left the generator write inside `if src == "Market"`, so the file was only in `notum.ndgui-market`. An empty strip never creates a cell, so the window survived until the first buff.
 
-`fork_windows.py` writes the layout in the Pets branch again. Live client: `notum.ndgui-pets/pet_ncu_slot.xml` added, the Market copy removed. `tests/test_providers.lua` checks the write stays above the Market block. The same 16 generated-package failures. Quit and relaunch. Not tagged.
+`fork_windows.py` writes the layout in the Pets branch again. Live client: `notum.ndgui-pets/pet_ncu_slot.xml` added, the Market copy removed. `tests/test_providers.lua` checks the write stays above the Market block. The same 16 generated-package failures. Shipped in 0.4.4.
 
 ## Intel options are a created section (2026-11-28)
 
-`section="intel"` appends to a built-in section. There is no built-in section `intel`, so those rows were dropped and search never listed them. A new section is `id` plus `label` under an existing category (`UI/Packages/README.md`, same form as `example.combat-meter` and `spiritech.modern-control-center`). Categories stay the client's. `notum.ndgui-intel/package.xml` now has `category="interface" id="intel" label="Intel"`. Keys are unchanged (`show-strip`, `show-alerts`). After a restart: Options, Interface & HUD, Intel. Combat-text rows stay on the built-in `floating-combat-text` section. Copied into the live package. `tests/test_intel.lua` passes. Not tagged.
+`section="intel"` appends to a built-in section. There is no built-in section `intel`, so those rows were dropped and search never listed them. A new section is `id` plus `label` under an existing category (`UI/Packages/README.md`, same form as `example.combat-meter` and `spiritech.modern-control-center`). Categories stay the client's. `notum.ndgui-intel/package.xml` now has `category="interface" id="intel" label="Intel"`. Keys are unchanged (`show-strip`, `show-alerts`). After a restart: Options, Interface & HUD, Intel. Combat-text rows stay on the built-in `floating-combat-text` section. Copied into the live package. `tests/test_intel.lua` passes. Shipped in 0.4.4.
 
 ## 0.4.3 (2026-11-28)
 
