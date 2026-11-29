@@ -147,6 +147,10 @@ function M.new(addons_dir, core_dir, opts)
   ui.menu = setmetatable({}, { __index = function(_, k)
     return function(anchor, label, checked, cb) assert(anchor, "menu." .. k .. " nil anchor"); H.calls["menu." .. k] = (H.calls["menu." .. k] or 0) + 1
       if k == "add" and H.menu_items then H.menu_items[#H.menu_items + 1] = { label = label, checked = checked, cb = cb } end
+      if k == "destination" then
+        H.menu_destinations = H.menu_destinations or {}
+        H.menu_destinations[#H.menu_destinations + 1] = { label = label, window = checked }
+      end
       return H.calls["menu." .. k] end end })
   ui.on_value_changed = function(v, cb) assert(v and type(cb) == "function") end
   ui.on_lockdown = function(cb) assert(type(cb) == "function") end

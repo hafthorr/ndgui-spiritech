@@ -9,6 +9,12 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.4.5
+
+- **Pets.** The title icon is the info mark again. It was a white square.
+- **Intel.** Closing the strip with x, then turning it back on in Options, shows the strip again.
+- **Achievements.** Actions lists Achievements and opens that window. Until the game accepts the ndGUI package, the row opens the built-in window.
+
 ## 0.4.4
 
 - **Pets.** Buffing a pet with the window open stopped the Pets package. The buff icons show on the pet row.

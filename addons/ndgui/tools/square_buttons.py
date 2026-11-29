@@ -20,7 +20,12 @@ ADDONS = os.path.normpath(os.environ.get("NDGUI_ADDONS") or os.path.join(HERE, "
 LAYOUTS = os.path.normpath(os.path.join(ADDONS, "..", "Layouts"))
 HEIGHTS = (19, 20, 22, 23, 24, 26, 28, 32)  # must match skin.py
 STATES = (("raised", "RAISED"), ("hover", "HOVER"), ("pressed", "PRESSED"))
-TAG = re.compile(r"<Button\b[^>]*?/?>", re.S)
+# Self-closing, or one button and its own children. Stops at the first close so a
+# button that contains another button is not swallowed whole.
+TAG = re.compile(
+    r"<Button\b[^>]*?/>|<Button\b[^>]*>(?:(?!</Button>).)*</Button>",
+    re.S,
+)
 # ndgui_btnwrap chrome is BitmapViews only (never a nested View).
 _CHROME = (
     r'<View name="ndgui_chrome"[^>]*>\s*'
@@ -39,6 +44,25 @@ SLOT = re.compile(r"<ItemSlotView\b[^>]*?/?>", re.S)
 NDGUI_GFX = re.compile(r'\s+gfxid_[a-z_]+="GFX_(?:GUI_)?NDGUI_[^"]*"')
 STOCK_SLOT = re.compile(r'\s+slot_gfx="GFX_GUI_[^"]*"')
 CAP = 4
+
+
+def split_button(tag):
+    """Opening tag (no closer), inner markup, and whether the button is self-closing.
+
+    Attribute edits belong on the opening tag. A count laid over the label is
+    inner markup and has to stay inside the Button.
+    """
+    match = re.match(r"(<Button\b[^>]*?)\s*(/>|>(.*)</Button>)\s*$", tag, re.S)
+    if not match:
+        return tag, "", tag.rstrip().endswith("/>")
+    opening, closer, inner = match.group(1), match.group(2), match.group(3)
+    return opening, inner or "", closer.startswith("/")
+
+
+def join_button(opening, inner, self_closing):
+    if self_closing:
+        return f"{opening} />"
+    return f"{opening}>{inner}</Button>"
 
 
 def height(tag):
@@ -108,53 +132,61 @@ def unwrap_buttons(text):
 
 def skin_atlas(tag):
     """Player Layouts path: inject GFX_NDGUI_BTN* atlas ids (requires skin.py merge)."""
-    tag = unbake(tag)
-    tag = strip_ndgui_gfx(tag)
-    if "gfxid_raised" in tag or 'flat="true"' in tag or 'button_style="select"' in tag:
+    opening, inner, self_closing = split_button(tag)
+    if self_closing:
+        tag = unbake(tag)
+        opening, inner, self_closing = split_button(tag)
+    opening = strip_ndgui_gfx(opening)
+    if "gfxid_raised" in opening or 'flat="true"' in opening or 'button_style="select"' in opening:
+        return join_button(opening, inner, self_closing) if opening != split_button(tag)[0] else tag
+    if "label=" not in opening and "font_size=" not in opening:
         return tag
-    if "label=" not in tag and "font_size=" not in tag:
-        return tag
-    h = height(tag)
+    h = height(opening)
     attrs = " ".join(f'gfxid_{s}_{p}="GFX_NDGUI_BTN{h}_{S}_{p.upper()}"'
                      for s, S in STATES for p in ("left", "middle", "right"))
-    close = "/>" if tag.endswith("/>") else ">"
-    body = tag[: -len(close)].rstrip()
-    if f'gfxid_selected="GFX_NDGUI_BTN{h}_SELECTED"' not in body and "gfxid_selected" not in body:
+    if f'gfxid_selected="GFX_NDGUI_BTN{h}_SELECTED"' not in opening and "gfxid_selected" not in opening:
         attrs += f' gfxid_selected="GFX_NDGUI_BTN{h}_SELECTED"'
-    return f"{body} {attrs} {close}"
+    return join_button(f"{opening} {attrs}", inner, self_closing)
 
 
 def skin_package(tag):
     """Marketplace-safe: wrap labelled buttons with library:// DarkTech chrome."""
-    tag = unbake(tag)
-    had_ndgui = bool(NDGUI_GFX.search(tag))
-    tag = strip_ndgui_gfx(tag)
-    if 'button_style="select"' in tag:
-        return tag
-    shown = attr(tag, "label")
-    if shown is None and "font_size=" not in tag:
-        return tag
+    opening, inner, self_closing = split_button(tag)
+    if self_closing:
+        tag = unbake(tag)
+        opening, inner, self_closing = split_button(tag)
+    had_ndgui = bool(NDGUI_GFX.search(opening))
+    opening = strip_ndgui_gfx(opening)
+    if 'button_style="select"' in opening:
+        return join_button(opening, inner, self_closing)
+    shown = attr(opening, "label")
+    if shown is None and "font_size=" not in opening:
+        return join_button(opening, inner, self_closing)
     # An empty label is a hit target stretched over a row (Mission Terminal offers), not a button.
     if shown is not None and shown.strip() == "":
-        return tag
+        return join_button(opening, inner, self_closing)
     # Stock icon buttons (non-NDGUI gfxid) stay on the atlas.
-    if "gfxid_raised" in tag and not had_ndgui:
-        return tag
-    h = height(tag)
-    close = "/>" if tag.endswith("/>") else ">"
-    body = tag[: -len(close)].rstrip()
-    body = re.sub(r'\s+flat="true"', "", body)
-    body = re.sub(r'\s+text_alignment="[^"]*"', "", body)
-    body += ' flat="true" text_alignment="center"'
-    btn = f"{body} {close}"
+    if "gfxid_raised" in opening and not had_ndgui:
+        return join_button(opening, inner, self_closing)
+    h = height(opening)
+    # A button with children (category name plus a right-hand count) keeps its
+    # alignment. A plain labelled button is centred on the chrome.
+    keep_align = not self_closing and attr(opening, "text_alignment")
+    opening = re.sub(r'\s+flat="true"', "", opening)
+    if not keep_align:
+        opening = re.sub(r'\s+text_alignment="[^"]*"', "", opening)
+    opening += ' flat="true"'
+    if not keep_align:
+        opening += ' text_alignment="center"'
     wrap_bits = []
     for name in ("weight", "layout_borders", "v_alignment", "h_alignment", "visible", "enabled"):
-        val = attr(btn, name)
+        val = attr(opening, name)
         if val is not None and name in ("weight", "layout_borders", "v_alignment", "h_alignment", "visible"):
             wrap_bits.append(f'{name}="{val}"')
-            btn = re.sub(r'\s+' + name + r'="[^"]*"', "", btn)
-    min_size = attr(btn, "min_size") or f"Point(-1,{h})"
-    max_size = attr(btn, "max_size") or f"Point(-1,{h})"
+            opening = re.sub(r'\s+' + name + r'="[^"]*"', "", opening, count=1)
+    btn = join_button(opening, inner, self_closing)
+    min_size = attr(opening, "min_size") or f"Point(-1,{h})"
+    max_size = attr(opening, "max_size") or f"Point(-1,{h})"
     base = f"library://notum.ndgui-lib/buttons/btn{h}_raised"
     chrome = (
         f'<View name="ndgui_chrome" interactive="false" view_layout="horizontal">'
@@ -400,12 +432,14 @@ def patch_text(text, package_mode):
                 # Still inside an unwrapped-failed nest; unwrap pass should have cleared.
                 pass
             if 'ndgui_btnwrap' in window and window.rfind("ndgui_btnwrap") > window.rfind("</View>"):
-                cleaned = strip_ndgui_gfx(tag)
-                if 'text_alignment="center"' not in cleaned and ("label=" in cleaned or "font_size=" in cleaned):
-                    close = "/>" if cleaned.endswith("/>") else ">"
-                    body = cleaned[: -len(close)].rstrip()
-                    body = re.sub(r'\s+text_alignment="[^"]*"', "", body)
-                    cleaned = f'{body} text_alignment="center" {close}'
+                opening, inner, self_closing = split_button(tag)
+                opening = strip_ndgui_gfx(opening)
+                labelled = "label=" in opening or "font_size=" in opening
+                keep_align = (not self_closing and attr(opening, "text_alignment")) or 'text_alignment="center"' in opening
+                if labelled and not keep_align:
+                    opening = re.sub(r'\s+text_alignment="[^"]*"', "", opening)
+                    opening += ' text_alignment="center"'
+                cleaned = join_button(opening, inner, self_closing)
                 if cleaned != tag:
                     count += 1
                 return cleaned

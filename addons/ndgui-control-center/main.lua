@@ -90,6 +90,7 @@ local windows = {
 	pets = ui.destinations.require("prk.pets"),
 	faction = ui.destinations.require("prk.faction"),
 	options = ui.destinations.require("prk.options"),
+	achievements = ui.destinations.require("prk.achievements"),
 }
 
 local function window_entry(label, window)
@@ -172,6 +173,7 @@ local actions_menu = {
 	{ label = "Attack Actions", dynamic = "attacks" },
 	{ label = "Perk Actions", dynamic = "perks" },
 	window_entry("Stats", windows.stats),
+	window_entry("Achievements", windows.achievements),
 	menu_entry("Status Bars", {
 		window_entry("Health", windows.health), window_entry("Nano", windows.nano_bar),
 		window_entry("Experience", windows.experience), window_entry("Alien Experience", windows.alien_experience),
@@ -417,7 +419,7 @@ function control_center_configure(actions, registered_commands, registered_windo
 	populate(shop_button, shop_menu, "shop")
 	populate(team_button, team_menu, "team")
 	top_menus = {
-		{ button = actions_button, windows = { windows.actions, windows.stats, windows.health, windows.nano_bar,
+		{ button = actions_button, windows = { windows.actions, windows.stats, windows.achievements, windows.health, windows.nano_bar,
 			windows.experience, windows.alien_experience, windows.chat, windows.combat_chat,
 			windows.tradeskills, windows.chat_config, windows.pets } },
 		{ button = character_button, windows = { windows.skills, windows.perks } },

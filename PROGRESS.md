@@ -1,5 +1,33 @@
 # Progress
 
+## Intel x and the Options toggle (2026-11-28)
+
+Pirate, 0.4.4. Closing the strip with x sets `hud_hidden`. Options, Interface & HUD, Intel stays On, because an addon cannot write Options. Turning **XP and credits per hour** off and back on called `apply_strip` but left `hud_hidden` at `1`, so the bar stayed hidden. `/ndgui hud` is a separate toggle of that same flag. The game still prints `Unknown command 'ndgui hud'`; the chat role reads that line. The quoted form is covered in `tests/test_intel.lua`.
+
+`follow_strip_setting` remembers the last `show-strip` value. When that checkbox changes, it overwrites `hud_hidden` (on clears the x, off hides). Changing alerts or combat text does not. The x, a later login, and `/ndgui hud` are unchanged while the checkbox stays On. Hint and the x tooltip say the Intel option brings the bar back. Copied `hud.lua`, `package.xml`, and `hud_strip.xml` into `notum.ndgui-intel`. Restart. Not tagged.
+
+## Pets title icon is a white box (2026-11-28)
+
+Screenshot `Downloads/image.png`. The Pets title "i" is a solid white rounded square. Stock `main.lua` does `ui.image(frame.icon, "gfx://GFX_GUI_WINDOW_ICON_PET")`. That atlas graphic is an opaque white plate (corners 85/192, the rest 255): no green color key and no glyph. The stock window tints it. The ndGUI frame's icon is `window/info.png`, so the swap paints the white plate over the info mark. The menu on `frame.icon` still works.
+
+`fork_windows.py` drops that line in the Pets branch, so the icon stays `info.png`. Live client: the line is gone from `notum.ndgui-pets/main.lua`. `tests/test_providers.lua` checks the drop stays above the Market block. Confirmed in game.
+
+## Achievements window and Actions menu (2026-11-28)
+
+Client 0.3.8 grants `prk.achievements` to the control center, and the stock Actions menu toggles the built-in window. The ndGUI menu was an older copy and had no row. A standalone window cannot take the data: it would not receive `achievements_apply` or `achievements_focus`. The unlock toast stays the built-in `AchievementToast` package.
+
+`fork_windows.py` forks `UI/Packages/Achievements` to `notum.ndgui-achievements`. `square_buttons.py` wraps a button and its children together, so the category count stays inside the button and keeps its alignment. Sort and title stay stock (`button_style="select"`). The Actions menu lists Achievements after Stats. The Actions button stays lit while that window is open.
+
+Spiritech does not accept `prk.achievements` as a provider role yet. `logs/client-20261128_232425.log`: `notum.ndgui-achievements` was ignored, "provides an unsupported role." There is no Achievements row under Options, Interface and HUD. The menu opens the built-in window. When that role is allowed, the installed package is the choice, after the player selects it and logs in again. The generated folder is not in git. Live client has `notum.ndgui-achievements` (version 0.4.4, api 0.2.0) and the updated control center. No plain `ndgui-achievements` folder. `Client.xml` was not touched. `lua5.4 tests/test_providers.lua`: Actions menu lists Achievements. The same 16 generated-package failures.
+
+## Buff Watch cannot cancel a buff (2026-11-28)
+
+"On you" right-click is pin / don't warn / hide. Cancel is `game.ncu.cancel(token)` and only the package that `<Provides role="prk.ncu" />` exports that command. It receives `ncu_apply` entries whose `token` is a `NanoEffectRef` and whose `removable` flag says whether cancel is allowed. Stock and ndGUI NCU bind that command with `ui.action` on right-click (`action = "game.ncu.cancel"` in `Ncu/main.lua`). A Lua menu callback that calls `game.ncu.cancel` returns false. The menu form is `ui.menu.action(anchor, label, "game.ncu.cancel", token)`, and the client rechecks the binding when the entry is chosen. Configuration is refused in combat; the live binding has to exist before combat.
+
+`notum.ndgui-watch` is a standalone addon (`<View>`, Actions → Addons). A package can provide a role or declare windows, not both. `game.effects` on "self" is what Buff Watch reads. `ObservedEffect.reference` is a display identity ("not command authority"). There is no `removable` field and no public subscribe that yields an NCU token. `effects.presentation` does not add cancellation. Putting "Cancel buff" on the current menu would be a dead item.
+
+To cancel from that window, the "on you" package has to be the NCU provider (with an `InteractionScript`, same as `UI/Packages/Ncu`). Team Buffs and Target Debuffs would move to the standalone package, because those `<View>`s cannot share the NCU role. Not implemented.
+
 ## 0.4.4 (2026-11-28)
 
 Tag `v0.4.4` is `84b52ad` (merge of PR 11). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.4.zip` (41 packages, version 0.4.4). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.

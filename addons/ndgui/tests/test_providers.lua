@@ -660,6 +660,13 @@ if ok_cc then
   local strip = CC.find(CC.root, "ndgui_strip")
   check(strip.w == W and strip.h == 30, "strip spans the viewport, 30px tall")
   check((CC.calls["menu.submenu"] or 0) > 0 and (CC.calls["menu.destination"] or 0) > 0, "menus populated")
+  local achievements_row = false
+  for _, item in ipairs(CC.menu_destinations or {}) do
+    if item.label == "Achievements" and item.window and item.window.key == "prk.achievements" then
+      achievements_row = true
+    end
+  end
+  check(achievements_row, "Actions menu lists Achievements")
 end
 
 -- Dragged pieces keep their spot: once moved, defaults stop re-placing them.
@@ -1515,6 +1522,10 @@ do
     local write = src:find('"pet_ncu_slot.xml"', 1, true)
     check(pets and write and market and pets < write and write < market,
       "pet NCU slot layout is written with the Pets package")
+    local drop = src:find('ui.image(frame.icon, "gfx://GFX_GUI_WINDOW_ICON_PET")\\n\',', 1, true)
+    check(pets and drop and pets < drop and drop < market
+      and src:find('the title icon is a white box', 1, true),
+      "pets keeps the info icon; the stock pet graphic is a white plate")
   end
   local team_slot = io.open(addons .. "/ndgui-team/team_ncu_slot.xml", "rb")
   check(team_slot ~= nil, "ndgui-team ships team_ncu_slot.xml")

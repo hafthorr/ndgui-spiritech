@@ -20,8 +20,10 @@ local NOW = 1700000000000
 
 -- one VM of the package, with the host calls ndgui-intel uses on top of the mock
 local function vm(settings)
-  local H = Mock.new(addons, core, { width = 1920, height = 1080, settings = settings or {
-    ["text-size"] = 16, ["merge-hits"] = true, ["big-hits"] = true, ["show-strip"] = true, ["show-alerts"] = true } })
+  settings = settings or {
+    ["text-size"] = 16, ["merge-hits"] = true, ["big-hits"] = true, ["show-strip"] = true, ["show-alerts"] = true }
+  local H = Mock.new(addons, core, { width = 1920, height = 1080, settings = settings })
+  H.settings = settings
   local ui = H.ui
   H.now = NOW
   ui.time = function() return H.now end
@@ -125,6 +127,8 @@ do
   check(one({ body = "Something else", time_ms = NOW + 9000 }) == nil, "lines long after the header are not locks")
   e = one({ kind = "local", body = "Unknown command: /ndgui watch Omni-Med" })
   check(e and e[1] == "cmd" and e[2].c == "watch" and e[2].a == "omni-med", "command inside a local notice")
+  e = one({ kind = "local", body = "Unknown command 'ndgui hud'" })
+  check(e and e[1] == "cmd" and e[2].c == "hud" and e[2].a == "", "quoted unknown-command notice is ndgui hud")
   e = one({ kind = "tell", structured = true, sent = true, sender = "Bobtheagent", body = "ndgui alts" })
   check(e and e[1] == "cmd" and e[2].c == "alts", "command in a tell to yourself")
   check(one({ kind = "vicinity", structured = true, sender = "Eve", body = "ndgui alts" }) == nil, "someone else's 'ndgui' line is no command")
@@ -256,6 +260,22 @@ find(fct, "strip_close").on_click()
 check(not visible(find(fct, "strip")), "the strip x hides the Intel bar")
 check(not frame_open(fct, "Intel Log"), "hiding the strip closes the Log")
 check(Bus.get("open:log") ~= "1", "the Log stays closed: " .. tostring(Bus.get("open:log")))
+-- The menu still reads On (addons cannot write Options). Off, then On, must show the bar.
+fct.settings["show-strip"] = false
+fct.settings_changed()
+check(not visible(find(fct, "strip")) and Bus.get("hud_hidden") == "1", "turning the Intel option off keeps the x hide")
+fct.settings["show-alerts"] = false
+fct.settings_changed()
+check(Bus.get("hud_hidden") == "1", "another option does not clear the x hide while the strip option is off")
+fct.settings["show-alerts"] = true
+fct.settings["show-strip"] = true
+fct.settings_changed()
+check(visible(find(fct, "strip")) and Bus.get("hud_hidden") ~= "1", "turning the Intel option back on shows the strip")
+find(fct, "strip_close").on_click()
+fct.settings["text-size"] = 20
+fct.settings_changed()
+check(not visible(find(fct, "strip")) and Bus.get("hud_hidden") == "1", "a combat-text option does not undo the x")
+fct.settings["text-size"] = 16
 Bus.set("hud_hidden", "0")
 
 -- the client sandbox has no os. Opening the log used to index os.date and fail the role.
