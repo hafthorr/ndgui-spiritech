@@ -1,5 +1,11 @@
 # Progress
 
+## Grious: Pets dies when a pet is buffed (2026-11-28)
+
+Screenshot `Pictures/Screenshots/Screenshot_20261128_181334.png`. Buffing a pet with the Pets window open failed `notum.ndgui-pets`. The NCU strip's first cell loads `pet_ncu_slot.xml` from that package. Commit `881df7c` left the generator write inside `if src == "Market"`, so the file was only in `notum.ndgui-market`. An empty strip never creates a cell, so the window survived until the first buff.
+
+`fork_windows.py` writes the layout in the Pets branch again. Live client: `notum.ndgui-pets/pet_ncu_slot.xml` added, the Market copy removed. `tests/test_providers.lua` checks the write stays above the Market block. The same 16 generated-package failures. Quit and relaunch. Not tagged.
+
 ## 0.4.3 (2026-11-28)
 
 Tag `v0.4.3` is `fd048be` (merge of PR 10). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.3.zip` (41 packages, version 0.4.3). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.

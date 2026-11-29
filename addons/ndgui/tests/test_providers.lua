@@ -1505,6 +1505,17 @@ do
     check(body:find("notum.ndgui-lib/slot_cells", 1, true) and not body:find("shared%s*=%s*true"),
       "ncu_strip uses slot_cells without Core shared=true")
   end
+  local fork = io.open(addons .. "/ndgui/tools/fork_windows.py", "rb")
+  check(fork ~= nil, "fork_windows.py is present")
+  if fork then
+    local src = fork:read("a")
+    fork:close()
+    local pets = src:find('if src == "Pets"', 1, true)
+    local market = src:find('if src == "Market"', 1, true)
+    local write = src:find('"pet_ncu_slot.xml"', 1, true)
+    check(pets and write and market and pets < write and write < market,
+      "pet NCU slot layout is written with the Pets package")
+  end
   local team_slot = io.open(addons .. "/ndgui-team/team_ncu_slot.xml", "rb")
   check(team_slot ~= nil, "ndgui-team ships team_ncu_slot.xml")
   if team_slot then
