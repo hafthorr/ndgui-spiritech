@@ -9,6 +9,11 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.4.4
+
+- **Pets.** Buffing a pet with the window open stopped the Pets package. The buff icons show on the pet row.
+- **Intel.** Options, Interface & HUD, Intel lists the XP and credits per hour strip and the name or tell banner. Those switches were missing from the menu.
+
 ## 0.4.3
 
 - **Market.** Cancel order shows Confirm cancellation and Keep order, labels and all. Those two were an empty frame.
