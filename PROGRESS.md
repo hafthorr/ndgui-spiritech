@@ -1,5 +1,11 @@
 # Progress
 
+## Pets title icon is a white box (2026-11-28)
+
+Screenshot `Downloads/image.png`. The Pets title "i" is a solid white rounded square. Stock `main.lua` does `ui.image(frame.icon, "gfx://GFX_GUI_WINDOW_ICON_PET")`. That atlas graphic is an opaque white plate (corners 85/192, the rest 255): no green color key and no glyph. The stock window tints it. The ndGUI frame's icon is `window/info.png`, so the swap paints the white plate over the info mark. The menu on `frame.icon` still works.
+
+`fork_windows.py` drops that line in the Pets branch, so the icon stays `info.png`. Live client: the line is gone from `notum.ndgui-pets/main.lua`. `tests/test_providers.lua` checks the drop stays above the Market block. Confirmed in game.
+
 ## 0.4.4 (2026-11-28)
 
 Tag `v0.4.4` is `84b52ad` (merge of PR 11). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.4.zip` (41 packages, version 0.4.4). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.

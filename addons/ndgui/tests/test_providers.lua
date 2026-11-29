@@ -1515,6 +1515,10 @@ do
     local write = src:find('"pet_ncu_slot.xml"', 1, true)
     check(pets and write and market and pets < write and write < market,
       "pet NCU slot layout is written with the Pets package")
+    local drop = src:find('ui.image(frame.icon, "gfx://GFX_GUI_WINDOW_ICON_PET")\\n\',', 1, true)
+    check(pets and drop and pets < drop and drop < market
+      and src:find('the title icon is a white box', 1, true),
+      "pets keeps the info icon; the stock pet graphic is a white plate")
   end
   local team_slot = io.open(addons .. "/ndgui-team/team_ncu_slot.xml", "rb")
   check(team_slot ~= nil, "ndgui-team ships team_ncu_slot.xml")

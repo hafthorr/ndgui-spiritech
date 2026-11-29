@@ -360,6 +360,14 @@ def fork(src, role, title):
             if old_vis not in code:
                 raise SystemExit(f"{src}: pet button visibility changed shape")
             code = code.replace(old_vis, new_vis, 1)
+            # GFX_GUI_WINDOW_ICON_PET is an opaque white rounded plate: no color key, no glyph.
+            # Stock tints that plate. Here it replaces info.png and the title icon is a white box.
+            code = must(
+                code,
+                'ui.image(frame.icon, "gfx://GFX_GUI_WINDOW_ICON_PET")\n',
+                "",
+                "Pets/main.lua",
+            )
             # The pet NCU strip loads this template from the Pets package.
             open(os.path.join(ddir, "pet_ncu_slot.xml"), "w", encoding="utf-8", newline="\n").write(
                 '<?xml version="1.0" encoding="utf-8"?>\n<root>\n'
