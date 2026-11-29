@@ -610,14 +610,36 @@ local function apply_reward(reward)
 	show_recent(reward.pinned_mode)
 end
 
+-- Which missions this reply is. A click that only changes the selection is a new
+-- reply: action references are fresh integers, and `selected` flips. Those are
+-- not a new roll. Borrowed icons are left out for the same reason.
+local function field(value)
+	local text = tostring(value or "")
+	return #text .. ":" .. text
+end
+local function offer_identity(offer)
+	local rewards = {}
+	for _, item in ipairs(offer.rewards or {}) do
+		rewards[#rewards + 1] = field(item.name) .. field(item.ql or 0)
+	end
+	table.sort(rewards)
+	-- a missing number and an explicit 0 are the same mission
+	return field(offer.description) .. field(offer.location) .. field(offer.ql or 0)
+		.. field(offer.credits or 0) .. field(offer.experience or 0) .. field(table.concat(rewards, ","))
+end
+local function offers_key(list)
+	local parts = {}
+	for _, offer in ipairs(list) do
+		parts[#parts + 1] = offer_identity(offer)
+	end
+	table.sort(parts)
+	return table.concat(parts, "\n")
+end
+
 function M.mission_terminal_apply(state, offers, reward)
 	offers = offers or {}
-	-- a new set of offers = one roll
-	local parts = {}
-	for _, offer in ipairs(offers) do
-		parts[#parts + 1] = tostring(offer.reference) .. ":" .. (offer.description or "")
-	end
-	local key = table.concat(parts, "\n")
+	-- a new set of missions = one roll
+	local key = offers_key(offers)
 	if #offers > 0 and key ~= last_offers_key then
 		rolls = rolls + 1
 		if reward.pinned_mode and reward.has_pin and (reward.cost or 0) > 0 then

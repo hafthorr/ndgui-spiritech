@@ -1,5 +1,11 @@
 # Progress
 
+## Mission Terminal roll counter (2026-11-29)
+
+Choosing another offer in the same roll sent `mission_terminal_apply` again. `MissionTerminalActionRef` is an integer for the current reply and selection, so each click had new `offer.reference` values. The roll key was `tostring(reference) .. description`, so the counter and, in chosen-reward mode, `spent` climbed once per click. Random rolls used the same key, so the Roll number climbed there too; credits are added only when `pinned_mode` and `has_pin` and `cost > 0`.
+
+The key is now the mission facts: description, location, ql, credits, experience, and reward name plus ql. Selection, the action reference, and the borrowed icon are left out. The list is sorted, so a reordered reply is the same roll. A missing number and 0 are the same. An identical set of missions on a later Request does not count again. `tests/test_providers.lua` covers a reissued reply (new references, swapped order, pinned cost of 81,000) staying on Roll 1 with no credits, then a real new set becoming Roll 2. The same 16 generated-package failures. Copied `win_terminal.lua` into `notum.ndgui-lib/lua/`. Restart to load it. Not tagged.
+
 ## 0.4.5 (2026-11-29)
 
 Tag `v0.4.5` is `f2a58e7` (merge of PR 13). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.5.zip` (42 packages, version 0.4.5). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.

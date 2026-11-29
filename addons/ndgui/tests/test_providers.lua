@@ -1338,6 +1338,16 @@ do
     offers[1].selected = true
     env.mission_terminal_apply(state, offers, reward)
     check(H2.find(H2.root, "status").text:find("Roll 1", 1, true) ~= nil, "re-apply is not a roll")
+    -- choosing another offer is a new reply: fresh action references, selection flipped, order swapped
+    local pinned_same = { pinned_mode = true, has_pin = true, icon = 9, name = "Ofab Shark Mk 1", ql = 200, cost = 81000 }
+    env.mission_terminal_apply(state, {
+      { reference = 912, icon = 60, description = offers[2].description, selected = true,
+        location = "", ql = 0, credits = 0, experience = 0, rewards = {} },
+      { reference = 911, icon = 51, description = offers[1].description, selected = false },
+    }, pinned_same)
+    local status = H2.find(H2.root, "status").text
+    check(status:find("Roll 1", 1, true) and status:find("1 match", 1, true) and not status:find("credits spent", 1, true),
+      "picking another offer in this roll is not a new roll: " .. tostring(status))
     -- new offers in chosen-reward mode cost credits
     local pinned = { pinned_mode = true, has_pin = true, icon = 9, name = "Ofab Shark Mk 1", ql = 200, cost = 12500 }
     env.mission_terminal_apply(state, { { reference = 21, icon = 5, description = "Repair a machine", selected = false } }, pinned)
