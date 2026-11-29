@@ -1,5 +1,9 @@
 # Progress
 
+## 0.4.5 (2026-11-29)
+
+Tag `v0.4.5` is `f2a58e7` (merge of PR 13). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.5.zip` (42 packages, version 0.4.5). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.
+
 ## Intel x and the Options toggle (2026-11-28)
 
 Pirate, 0.4.4. Closing the strip with x sets `hud_hidden`. Options, Interface & HUD, Intel stays On, because an addon cannot write Options. Turning **XP and credits per hour** off and back on called `apply_strip` but left `hud_hidden` at `1`, so the bar stayed hidden. `/ndgui hud` is a separate toggle of that same flag. The game still prints `Unknown command 'ndgui hud'`; the chat role reads that line. The quoted form is covered in `tests/test_intel.lua`.
