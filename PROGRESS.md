@@ -1,5 +1,15 @@
 # Progress
 
+## NCU Buff Watch mode (2026-12-03)
+
+The player NCU window (`prk.ncu`) can show the Buff Watch layout. The title menu stays List Mode and Buff Watch, mutually exclusive, both off for the icon grid. Switching is refused in combat, same as List Mode. Buff Watch options is a submenu (warn under 30 s / 1 min / 5 min, show every buff as a row, show hidden buffs again, alerts in this window) and `ui.menu.visible` hides it unless that layout is on. Pins, hidden names, and quiet names are NCU prefs (`NdguiNcuWatch*`); the addon's sets do not carry over.
+
+On you, the rows and icons come from `ncu_apply`. Remaining time is `seconds` sampled when that table is replaced; duration is `total_time / 100`. The countdown between samples is display only. Cancel stays `removable` plus the effect token, configured with `ui.menu.action(..., "game.ncu.cancel", token)` out of combat. The row is not also bound to right-click cancel, because that command would run before the menu. Grid and list still cancel on right-click. On target uses `game.effects` and is read-only. Debuff alerts wait until the first real sample, so the empty table created with the view is not a baseline. In combat a row keeps its token: the timer follows the latest sample, a different buff is not moved onto it, and an expired token hides. New Cancel entries are built after combat.
+
+The compass banner, Team Buffs, and Target Debuffs stay in `addons/ndgui-watch`. That addon was not changed. `addons/ndgui-lib/lua/ncu_watch.lua` plus `watch_host.xml`, `watch_row.xml`, `watch_icon.xml`, `watch_line.xml`, and `watch_menu.xml` are the layout. `fork_hud.py` `patch_player_ncu` hooks the player view only. `tests/test_providers.lua`: an adapted long buff is an icon, a 40 s buff and a non-removable debuff are rows, Cancel is a menu action only for the removable buff, and the hook is inserted into stock `ncu_view.lua`. The same 16 generated-package failures.
+
+Live client: those six files are in `notum.ndgui-lib`, and `notum.ndgui-ncu/ndgui_ncu_view.lua` has the hook. Target NCU was not patched. `Client.xml` was not touched. Restart to load it. Not tagged.
+
 ## Mission Terminal roll counter (2026-11-29)
 
 Choosing another offer in the same roll sent `mission_terminal_apply` again. `MissionTerminalActionRef` is an integer for the current reply and selection, so each click had new `offer.reference` values. The roll key was `tostring(reference) .. description`, so the counter and, in chosen-reward mode, `spent` climbed once per click. Random rolls used the same key, so the Roll number climbed there too; credits are added only when `pinned_mode` and `has_pin` and `cost > 0`.

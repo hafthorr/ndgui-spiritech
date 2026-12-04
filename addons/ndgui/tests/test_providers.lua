@@ -1555,4 +1555,62 @@ do
   if cells then cells:close() end
 end
 
+-- Player NCU Buff Watch layout: NcuEffect samples become watch rows, and cancel is a menu action.
+do
+  local H = Mock.new(addons, core, { width = W, height = Hh })
+  assert(loadfile(addons .. "/ndgui-watch/watch.lua", "t", H.env))()
+  local Watch = H.env.ui.require("ndgui.watch")
+  local NW = assert(loadfile(addons .. "/ndgui-lib/lua/ncu_watch.lua", "t", H.env))()
+  local function ncu(token, name, seconds, total, extra)
+    local effect = {
+      token = token, name = name, seconds = seconds, total_time = total, icon = token,
+      permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+    }
+    for key, value in pairs(extra or {}) do effect[key] = value end
+    return NW.adapt(effect)
+  end
+  local long = ncu(1, "Cyclic Coat of Barbs", 1200, 120000)
+  local short = ncu(2, "Minor Wilderness Protection", 40, 270000)
+  local debuff = ncu(9, "Snake Venom", 30, 3000, { hostile = true, removable = false, effect_type = "Hostile" })
+  local rows, icons = Watch.split_you({ long, short, debuff }, 0, 0, { warn = 60, max_rows = 14 })
+  check(rows[1] and rows[1].effect.name == "Snake Venom" and rows[2] and rows[2].effect.name == "Minor Wilderness Protection"
+    and #icons == 1 and icons[1].effect.name == "Cyclic Coat of Barbs",
+    "adapted NCU effects: debuff and warning are rows, the long buff is an icon")
+  check(NW.offers_cancel(long) and not NW.offers_cancel(debuff), "cancel is offered only for a removable buff")
+  local before = H.calls["menu.action"] or 0
+  NW.fill_menu({ pinned = {}, quiet = {}, hidden = {} }, {}, { effect = debuff })
+  check((H.calls["menu.action"] or 0) == before, "a debuff menu does not gain Cancel")
+  H.menu_items = {}
+  NW.fill_menu({ pinned = {}, quiet = {}, hidden = {} }, {}, { effect = long })
+  check((H.calls["menu.action"] or 0) == before + 1, "Cancel buff is a native menu action")
+  check(H.menu_items[1] and H.menu_items[1].label == "Always show as a row"
+    and H.menu_items[2].label == "Don't warn about this buff" and H.menu_items[3].label == "Hide this buff",
+    "pin, mute, and hide stay on the buff menu")
+  local hud = io.open(addons .. "/ndgui/tools/fork_hud.py", "rb")
+  check(hud ~= nil, "fork_hud.py is present")
+  if hud then
+    local src = hud:read("a")
+    hud:close()
+    local defined = src:find("def patch_player_ncu", 1, true)
+    local call = src:find('if src == "Ncu":\n            view = patch_player_ncu(view)', 1, true)
+    check(defined and call and defined < call, "player NCU view is patched inside the Ncu branch only")
+    local _, uses = src:gsub("patch_player_ncu%(", "")
+    check(uses == 2, "patch_player_ncu is defined once and called once")
+  end
+  for _, name in ipairs({ "watch_host.xml", "watch_row.xml", "watch_icon.xml", "watch_line.xml", "watch_menu.xml" }) do
+    local xml = io.open(addons .. "/ndgui-lib/" .. name, "rb")
+    check(xml ~= nil, "ndgui-lib ships " .. name)
+    if xml then xml:close() end
+  end
+  local stock = here .. "/../../Packages/Core/ncu_view.lua"
+  local fork_py = addons .. "/ndgui/tools/fork_hud.py"
+  local probe = string.format(
+    "import importlib.util; spec = importlib.util.spec_from_file_location('fork_hud', %q); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); src = open(%q, encoding='utf-8').read(); out = mod.patch_player_ncu(src); need = ('notum.ndgui-lib/ncu_watch', 'WatchLayout.contribute', 'WatchLayout.layout', 'WatchLayout.initial_mode', 'WatchLayout.apply_mode'); missing = [item for item in need if item not in out]; assert not missing and out.count('WatchLayout.present') == 2 and 'ncu_watch' not in src; print('ok')",
+    fork_py, stock)
+  local pipe = io.popen("python3 -c " .. string.format("%q", probe))
+  local reported = pipe:read("*a") or ""
+  local closed = pipe:close()
+  check(closed and reported:find("ok", 1, true), "patch_player_ncu inserts the Buff Watch hook into stock ncu_view")
+end
+
 print(fail == 0 and "ALL PASS" or ("FAILURES " .. fail)); os.exit(fail == 0 and 0 or 1)

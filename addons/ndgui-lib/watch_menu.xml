@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<root>
+  <View name="watch_options" visible="false" min_size="Point(0,0)" max_size="Point(0,0)" />
+</root>

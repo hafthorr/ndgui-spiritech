@@ -87,6 +87,94 @@ def vendor(ddir, core_file, old_define, new_define, patches, what):
     return "ndgui_" + core_file
 
 
+def patch_player_ncu(view):
+    """Buff Watch is a third layout of the player NCU only. Target NCU is not patched."""
+    view = must(
+        view,
+        '\tlocal Presentation = ui.require("ncu.presentation")\n',
+        '\tlocal Presentation = ui.require("ncu.presentation")\n'
+        '\tlocal WatchLayout = ui.require("notum.ndgui-lib/ncu_watch")\n',
+        "player NCU watch require",
+    )
+    view = must(
+        view,
+        '\t\tself.mode = (stored_mode == "true" or stored_mode == "" and options.target) and "list" or "grid"\n',
+        '\t\tself.mode = (stored_mode == "true" or stored_mode == "" and options.target) and "list" or "grid"\n'
+        '\t\tif not options.target then\n'
+        '\t\t\tself.mode = WatchLayout.initial_mode(self.mode)\n'
+        '\t\tend\n',
+        "player NCU watch mode",
+    )
+    view = must(
+        view,
+        '\t\t\t\tself:set_mode(self.mode == "grid" and "list" or "grid")\n',
+        '\t\t\t\tself:set_mode(self.mode == "list" and "grid" or "list")\n',
+        "player NCU list toggle",
+    )
+    view = must(
+        view,
+        '\t\tself.frame = Window.create({\n',
+        '\t\tif not self.target then\n'
+        '\t\t\tWatchLayout.contribute(self, menu)\n'
+        '\t\tend\n'
+        '\t\tself.frame = Window.create({\n',
+        "player NCU watch menu",
+    )
+    view = must(
+        view,
+        '\t\tui.publish("view_mode", self.mode)\n\t\tSecurity.on_unlock(function()\n',
+        '\t\tui.publish("view_mode", self.mode)\n'
+        '\t\tif not self.target then\n'
+        '\t\t\tWatchLayout.present(self)\n'
+        '\t\tend\n'
+        '\t\tSecurity.on_unlock(function()\n',
+        "player NCU watch present",
+    )
+    view = must(
+        view,
+        '\t\t\tui.publish("view_mode", self.mode)\n\t\t\tself.frame:resize(ui.chosen_width(self.frame.root), ui.chosen_height(self.frame.root))\n',
+        '\t\t\tui.publish("view_mode", self.mode)\n'
+        '\t\t\tif not self.target then\n'
+        '\t\t\t\tWatchLayout.present(self)\n'
+        '\t\t\tend\n'
+        '\t\t\tself.frame:resize(ui.chosen_width(self.frame.root), ui.chosen_height(self.frame.root))\n',
+        "player NCU watch present on unlock",
+    )
+    view = must(
+        view,
+        '\tfunction View:layout(window, width, height)\n\t\tif self.mode == "list" then\n',
+        '\tfunction View:layout(window, width, height)\n'
+        '\t\tif self.mode == "watch" then\n'
+        '\t\t\treturn WatchLayout.layout(self, window, width, height)\n'
+        '\t\tend\n'
+        '\t\tif self.mode == "list" then\n',
+        "player NCU watch layout",
+    )
+    view = must(
+        view,
+        '\tfunction View:populate()\n\t\tif self.mode == "list" then\n',
+        '\tfunction View:populate()\n'
+        '\t\tif self.mode == "watch" then\n'
+        '\t\t\tWatchLayout.sync(self)\n'
+        '\t\t\treturn\n'
+        '\t\tend\n'
+        '\t\tif self.mode == "list" then\n',
+        "player NCU watch sync",
+    )
+    view = must(
+        view,
+        '\t\tui.menu.checked(self.frame.icon, self.mode_menu, mode == "list")\n'
+        '\t\tself.frame:resize(ui.chosen_width(self.frame.root), ui.chosen_height(self.frame.root))\n',
+        '\t\tui.menu.checked(self.frame.icon, self.mode_menu, mode == "list")\n'
+        '\t\tif not self.target then\n'
+        '\t\t\tWatchLayout.apply_mode(self)\n'
+        '\t\tend\n'
+        '\t\tself.frame:resize(ui.chosen_width(self.frame.root), ui.chosen_height(self.frame.root))\n',
+        "player NCU watch apply_mode",
+    )
+    return view
+
+
 def special(src, ddir):
     """Package-specific restyles. Returns extra module scripts to load before main.lua."""
     main = os.path.join(ddir, "main.lua")
@@ -118,6 +206,8 @@ def special(src, ddir):
         if 'ui.require("core.icon_grid")' in view:
             view = must(view, 'ui.require("core.icon_grid")',
                         'ui.require("notum.ndgui-lib/slot_cells")', src + " slot_cells")
+        if src == "Ncu":
+            view = patch_player_ncu(view)
         open(view_path, "w", encoding="utf-8", newline="\n").write(view)
     elif src == "Faction":
         extra.append(vendor(ddir, "rollup.lua", "core.rollup", "ndgui.rollup",
