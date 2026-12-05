@@ -1,5 +1,37 @@
 # Progress
 
+## Inventory profession column (2026-12-03)
+
+Khreed asked to sort the inventory list by profession, for nanos in the bank. The screenshot is the Account Bank in list mode: Name, Count, Quality, and Profession, with the header arrow on Profession. Toothy Grin QL 116 is Adventurer there, which matches the item tables.
+
+`InventorySlot` has no profession. The column reads `addons/ndgui/data/item_profession.lua` (8,306 items that have a profession, generated from `spiritech.modern-common`'s item requirement tables by `tools/gen_item_profession.py`). A quality that changes the profession uses the same point the requirement lookup uses: the highest QL at or below the item, or the first point above it. Names stored with a cp1252 apostrophe also match the UTF-8 and straight-apostrophe spellings. An item with no profession sorts after every named one.
+
+`fork_windows.py` copies that file to `profession.lua`, lists it before `main.lua`, and adds the column. Click the header, or Auto arrange, By Profession. The same window is the inventory, bags, and the bank. A saved column order from before this column is reset to the default order once; hidden columns stay hidden.
+
+Live client: `notum.ndgui-inventory` has `profession.lua`, the script tag, and the column. Restart to load it. Not tagged. `lua5.4 tests/test_item_profession.lua` passes.
+
+## NCU Buff Watch rows and right-click cancel (2026-12-04)
+
+Buff Watch mode listed only buffs inside the warn time and packed the rest into the icon strip. Show every buff as a row now starts on, so the window opens as bars. The same check under the title menu, Buff Watch options, turns the strip back on. Past 14 rows the rest are still icons, the same cap as the addon.
+
+Right-click on a removable buff is `ui.action(..., "game.ncu.cancel", token, "right")`, the grid binding. The pin, mute, and hide menu is on left-click. A debuff still has no cancel. `tests/test_providers.lua` covers the binding. Copied `ncu_watch.lua` into `notum.ndgui-lib`. Restart to load it. Not tagged.
+
+## NCU Buff Watch mode (2026-12-03)
+
+The player NCU window (`prk.ncu`) can show the Buff Watch layout. The title menu stays List Mode and Buff Watch, mutually exclusive, both off for the icon grid. Switching is refused in combat, same as List Mode. Buff Watch options is a submenu (warn under 30 s / 1 min / 5 min, show every buff as a row, show hidden buffs again, alerts in this window) and `ui.menu.visible` hides it unless that layout is on. Pins, hidden names, and quiet names are NCU prefs (`NdguiNcuWatch*`); the addon's sets do not carry over.
+
+On you, the rows and icons come from `ncu_apply`. Remaining time is `seconds` sampled when that table is replaced; duration is `total_time / 100`. The countdown between samples is display only. Cancel stays `removable` plus the effect token, configured with `ui.menu.action(..., "game.ncu.cancel", token)` out of combat. The row is not also bound to right-click cancel, because that command would run before the menu. Grid and list still cancel on right-click. On target uses `game.effects` and is read-only. Debuff alerts wait until the first real sample, so the empty table created with the view is not a baseline. In combat a row keeps its token: the timer follows the latest sample, a different buff is not moved onto it, and an expired token hides. New Cancel entries are built after combat.
+
+The compass banner, Team Buffs, and Target Debuffs stay in `addons/ndgui-watch`. That addon was not changed. `addons/ndgui-lib/lua/ncu_watch.lua` plus `watch_host.xml`, `watch_row.xml`, `watch_icon.xml`, `watch_line.xml`, and `watch_menu.xml` are the layout. `fork_hud.py` `patch_player_ncu` hooks the player view only. `tests/test_providers.lua`: an adapted long buff is an icon, a 40 s buff and a non-removable debuff are rows, Cancel is a menu action only for the removable buff, and the hook is inserted into stock `ncu_view.lua`. The same 16 generated-package failures.
+
+Live client: those six files are in `notum.ndgui-lib`, and `notum.ndgui-ncu/ndgui_ncu_view.lua` has the hook. Target NCU was not patched. `Client.xml` was not touched. Restart to load it. Not tagged.
+
+## Mission Terminal roll counter (2026-11-29)
+
+Choosing another offer in the same roll sent `mission_terminal_apply` again. `MissionTerminalActionRef` is an integer for the current reply and selection, so each click had new `offer.reference` values. The roll key was `tostring(reference) .. description`, so the counter and, in chosen-reward mode, `spent` climbed once per click. Random rolls used the same key, so the Roll number climbed there too; credits are added only when `pinned_mode` and `has_pin` and `cost > 0`.
+
+The key is now the mission facts: description, location, ql, credits, experience, and reward name plus ql. Selection, the action reference, and the borrowed icon are left out. The list is sorted, so a reordered reply is the same roll. A missing number and 0 are the same. An identical set of missions on a later Request does not count again. `tests/test_providers.lua` covers a reissued reply (new references, swapped order, pinned cost of 81,000) staying on Roll 1 with no credits, then a real new set becoming Roll 2. The same 16 generated-package failures. Copied `win_terminal.lua` into `notum.ndgui-lib/lua/`. Restart to load it. Not tagged.
+
 ## 0.4.5 (2026-11-29)
 
 Tag `v0.4.5` is `f2a58e7` (merge of PR 13). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.5.zip` (42 packages, version 0.4.5). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand.

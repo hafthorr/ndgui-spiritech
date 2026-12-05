@@ -99,6 +99,40 @@ def special(src, ddir):
                 '\tentries, occupied, cell_of = snapshot, {}, {}\n', "Inventory/main.lua")
     code = must(code, '\tgame.inventory.search_edited(value)\n',
                 '\tgame.inventory.search_edited(value)\n\tpcall(AltItems.search, value)\n', "Inventory/main.lua")
+    # List column. The game does not send a profession; profession.lua (generated) looks it up
+    # by item name so nanos in a bank can be sorted. Click the header, or Auto arrange.
+    code = must(
+        code,
+        "\t\t\tvalue = function(entry)\n"
+        "\t\t\t\treturn entry.quality\n"
+        "\t\t\tend,\n"
+        "\t\t},\n"
+        "\t},\n"
+        "})\n",
+        "\t\t\tvalue = function(entry)\n"
+        "\t\t\t\treturn entry.quality\n"
+        "\t\t\tend,\n"
+        "\t\t},\n"
+        "\t\t{\n"
+        "\t\t\tid = \"profession\",\n"
+        "\t\t\ttitle = \"Profession\",\n"
+        "\t\t\twidth = 110,\n"
+        "\t\t\tminimum = 72,\n"
+        "\t\t\ttext = function(entry)\n"
+        "\t\t\t\treturn ItemProfession.of(entry.name, entry.quality)\n"
+        "\t\t\tend,\n"
+        "\t\t\tvalue = function(entry)\n"
+        "\t\t\t\treturn ItemProfession.key(entry.name, entry.quality)\n"
+        "\t\t\tend,\n"
+        "\t\t},\n"
+        "\t},\n"
+        "})\n",
+        "Inventory/main.lua",
+    )
+    data = os.path.join(HERE, "..", "data", "item_profession.lua")
+    if not os.path.isfile(data):
+        raise SystemExit("Inventory: missing " + data + " (run tools/gen_item_profession.py)")
+    shutil.copyfile(data, os.path.join(ddir, "profession.lua"))
     open(path, "w", encoding="utf-8", newline="\n").write(code)
 
 
@@ -479,6 +513,12 @@ def fork(src, role, title):
              '  <Requires package="notum.ndgui-lib" />',
              f'  <Provides role="{role}" />']
     lines += [f'  <{kind} src="{name}" />' for kind, name in scripts]
+    if src == "Inventory":
+        try:
+            at = lines.index('  <Script src="main.lua" />')
+        except ValueError:
+            raise SystemExit("Inventory: main.lua script missing from the manifest")
+        lines.insert(at, '  <Script src="profession.lua" />')
     lines.append("</Package>")
     open(os.path.join(ddir, "package.xml"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     return dest_name, creates
