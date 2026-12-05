@@ -1555,7 +1555,7 @@ do
   if cells then cells:close() end
 end
 
--- Player NCU Buff Watch layout: NcuEffect samples become watch rows, and cancel is a menu action.
+-- Player NCU Buff Watch layout: NcuEffect samples become watch rows, and cancel is a right-click.
 do
   local H = Mock.new(addons, core, { width = W, height = Hh })
   assert(loadfile(addons .. "/ndgui-watch/watch.lua", "t", H.env))()
@@ -1577,12 +1577,22 @@ do
     and #icons == 1 and icons[1].effect.name == "Cyclic Coat of Barbs",
     "adapted NCU effects: debuff and warning are rows, the long buff is an icon")
   check(NW.offers_cancel(long) and not NW.offers_cancel(debuff), "cancel is offered only for a removable buff")
+  local actions = {}
+  local raw_action = H.env.ui.action
+  H.env.ui.action = function(view, command, reference, button)
+    actions[#actions + 1] = { command = command, reference = reference, button = button }
+    return raw_action(view, command, reference, button)
+  end
+  NW.bind_cancel({}, long)
+  NW.bind_cancel({}, debuff)
+  check(actions[1] and actions[1].command == "game.ncu.cancel" and actions[1].reference == 1 and actions[1].button == "right"
+    and actions[2] and actions[2].reference == 0,
+    "right-click cancel is bound for a removable buff and cleared for a debuff")
   local before = H.calls["menu.action"] or 0
   NW.fill_menu({ pinned = {}, quiet = {}, hidden = {} }, {}, { effect = debuff })
-  check((H.calls["menu.action"] or 0) == before, "a debuff menu does not gain Cancel")
   H.menu_items = {}
   NW.fill_menu({ pinned = {}, quiet = {}, hidden = {} }, {}, { effect = long })
-  check((H.calls["menu.action"] or 0) == before + 1, "Cancel buff is a native menu action")
+  check((H.calls["menu.action"] or 0) == before, "pin, mute, and hide are not a cancel command")
   check(H.menu_items[1] and H.menu_items[1].label == "Always show as a row"
     and H.menu_items[2].label == "Don't warn about this buff" and H.menu_items[3].label == "Hide this buff",
     "pin, mute, and hide stay on the buff menu")
@@ -1596,6 +1606,14 @@ do
     check(defined and call and defined < call, "player NCU view is patched inside the Ncu branch only")
     local _, uses = src:gsub("patch_player_ncu%(", "")
     check(uses == 2, "patch_player_ncu is defined once and called once")
+  end
+  local watch_src = io.open(addons .. "/ndgui-lib/lua/ncu_watch.lua", "rb")
+  check(watch_src ~= nil, "ncu_watch.lua is present")
+  if watch_src then
+    local body = watch_src:read("a")
+    watch_src:close()
+    check(body:find('pref("NdguiNcuWatchAllRows", "true")', 1, true) ~= nil,
+      "Buff Watch lists every buff as a row unless that option is turned off")
   end
   for _, name in ipairs({ "watch_host.xml", "watch_row.xml", "watch_icon.xml", "watch_line.xml", "watch_menu.xml" }) do
     local xml = io.open(addons .. "/ndgui-lib/" .. name, "rb")

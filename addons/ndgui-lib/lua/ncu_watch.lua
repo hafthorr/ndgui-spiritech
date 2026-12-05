@@ -3,8 +3,10 @@
 -- draining rows, icon strip, on-target bars, and in-window alert. The standalone
 -- addon keeps the compass banner, Team Buffs, and Target Debuffs.
 --
--- Countdown between ncu_apply samples is display only. Cancel uses `removable`
--- and the effect token, configured with ui.menu.action out of combat.
+-- Countdown between ncu_apply samples is display only. A removable buff cancels
+-- on right-click through ui.action, the same binding the icon grid uses. Left-click
+-- opens pin / mute / hide. That menu is not also a right-click, because the native
+-- command runs before a menu observer and would cancel before the menu opened.
 local M = {}
 
 local STEEL, AMBER, RED, HOSTILE, MINE = "#3D6F9A", "#B8902E", "#B8433A", "#7A2626", "#A0662E"
@@ -347,16 +349,17 @@ local function effect_tooltip(effect, remain, hint)
 	return tip
 end
 
+function M.bind_cancel(anchor, effect)
+	local token = M.offers_cancel(effect) and effect.token or 0
+	pcall(ui.action, anchor, "game.ncu.cancel", token, "right")
+end
+
 function M.fill_menu(view, anchor, entry)
 	ui.menu.clear(anchor)
 	local effect = entry and entry.effect
 	local name = effect and effect.name or ""
 	if not effect or effect.hostile or name == "" then
 		return
-	end
-	if M.offers_cancel(effect) then
-		pcall(ui.menu.action, anchor, "Cancel buff", "game.ncu.cancel", effect.token)
-		pcall(ui.menu.separator, anchor)
 	end
 	ui.menu.add(anchor, "Always show as a row", view.pinned[name] == true, function()
 		if ui.in_combat() then
@@ -426,7 +429,7 @@ local function render_row(row, entry, sampled, now, inner, mine)
 	end
 	local hint
 	if not entry.hostile and not mine then
-		hint = M.offers_cancel(effect) and "Right-click: cancel / pin / hide" or "Right-click: pin / hide"
+		hint = M.offers_cancel(effect) and "Right-click: cancel\nLeft-click: pin / hide" or "Right-click: pin / hide"
 	end
 	local tip = effect_tooltip(effect, remain, hint)
 	if row.tip ~= tip then
@@ -448,6 +451,9 @@ local function bind_slot(view, row, entry, with_menu)
 	end
 	row.token = token
 	pcall(ui.bind, row.root, token)
+	if with_menu then
+		M.bind_cancel(row.root, entry and not entry.effect.hostile and entry.effect or nil)
+	end
 	if with_menu and entry and not entry.effect.hostile and token ~= 0 then
 		M.fill_menu(view, row.root, entry)
 		row.menu_token = token
@@ -459,22 +465,33 @@ local function bind_slot(view, row, entry, with_menu)
 	end
 end
 
+local function show_buff_menu(view, row)
+	local entry = row.entry
+	local effect = entry and entry.effect
+	if not effect or effect.hostile then
+		return
+	end
+	local token = token_of(effect)
+	if not ui.in_combat() then
+		M.fill_menu(view, row.root, entry)
+		row.menu_token = token
+		row.token = token
+	end
+	if row.menu_token == token and token ~= 0 then
+		ui.menu.show(row.root)
+	end
+end
+
 local function arm_menu(view, row)
+	ui.on_click(row.root, function()
+		show_buff_menu(view, row)
+	end)
 	ui.on_pointer_release(row.root, "right", function()
-		local entry = row.entry
-		local effect = entry and entry.effect
-		if not effect or effect.hostile then
+		local effect = row.entry and row.entry.effect
+		if effect and M.offers_cancel(effect) then
 			return
 		end
-		local token = token_of(effect)
-		if not ui.in_combat() then
-			M.fill_menu(view, row.root, entry)
-			row.menu_token = token
-			row.token = token
-		end
-		if row.menu_token == token and token ~= 0 then
-			ui.menu.show(row.root)
-		end
+		show_buff_menu(view, row)
 	end)
 end
 
@@ -591,11 +608,12 @@ local function paint_icons(view, now, inner)
 			if not ui.in_combat() and cell.token ~= token then
 				cell.token = token
 				pcall(ui.bind, cell.root, token)
+				M.bind_cancel(cell.root, effect)
 				M.fill_menu(view, cell.root, entry)
 				cell.menu_token = token
 			end
 			local remain = left(effect, view.sample_at, now)
-			local hint = M.offers_cancel(effect) and "Right-click: cancel / pin / hide" or "Right-click: pin / hide"
+			local hint = M.offers_cancel(effect) and "Right-click: cancel\nLeft-click: pin / hide" or "Right-click: pin / hide"
 			local tip = effect_tooltip(effect, remain, hint)
 			if cell.tip ~= tip then
 				cell.tip = tip
@@ -604,6 +622,7 @@ local function paint_icons(view, now, inner)
 		elseif not ui.in_combat() then
 			cell.token, cell.menu_token, cell.shown = 0, nil, nil
 			pcall(ui.bind, cell.root, 0)
+			M.bind_cancel(cell.root, nil)
 		end
 	end
 end
@@ -779,7 +798,7 @@ function M.contribute(view, menu)
 	view.hidden = read_set("NdguiNcuWatchHidden")
 	view.quiet = read_set("NdguiNcuWatchQuiet")
 	view.warn = tonumber(pref("NdguiNcuWatchWarn", "")) or WARN_DEFAULT
-	view.all_rows = pref("NdguiNcuWatchAllRows", "false") == "true"
+	view.all_rows = pref("NdguiNcuWatchAllRows", "true") ~= "false"
 	view.alerts_on = pref("NdguiNcuWatchAlerts", "true") ~= "false"
 	view.watch_w = tonumber(pref("NdguiNcuWatchWidth", "")) or 250
 	view.you_effects, view.you_data, view.icon_data = {}, {}, {}

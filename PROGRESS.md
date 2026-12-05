@@ -1,5 +1,11 @@
 # Progress
 
+## NCU Buff Watch rows and right-click cancel (2026-12-04)
+
+Buff Watch mode listed only buffs inside the warn time and packed the rest into the icon strip. Show every buff as a row now starts on, so the window opens as bars. The same check under the title menu, Buff Watch options, turns the strip back on. Past 14 rows the rest are still icons, the same cap as the addon.
+
+Right-click on a removable buff is `ui.action(..., "game.ncu.cancel", token, "right")`, the grid binding. The pin, mute, and hide menu is on left-click. A debuff still has no cancel. `tests/test_providers.lua` covers the binding. Copied `ncu_watch.lua` into `notum.ndgui-lib`. Restart to load it. Not tagged.
+
 ## NCU Buff Watch mode (2026-12-03)
 
 The player NCU window (`prk.ncu`) can show the Buff Watch layout. The title menu stays List Mode and Buff Watch, mutually exclusive, both off for the icon grid. Switching is refused in combat, same as List Mode. Buff Watch options is a submenu (warn under 30 s / 1 min / 5 min, show every buff as a row, show hidden buffs again, alerts in this window) and `ui.menu.visible` hides it unless that layout is on. Pins, hidden names, and quiet names are NCU prefs (`NdguiNcuWatch*`); the addon's sets do not carry over.
