@@ -1,5 +1,15 @@
 # Progress
 
+## Inventory profession column (2026-12-03)
+
+Khreed asked to sort the inventory list by profession, for nanos in the bank. The screenshot is the Account Bank in list mode: Name, Count, Quality, and Profession, with the header arrow on Profession. Toothy Grin QL 116 is Adventurer there, which matches the item tables.
+
+`InventorySlot` has no profession. The column reads `addons/ndgui/data/item_profession.lua` (8,306 items that have a profession, generated from `spiritech.modern-common`'s item requirement tables by `tools/gen_item_profession.py`). A quality that changes the profession uses the same point the requirement lookup uses: the highest QL at or below the item, or the first point above it. Names stored with a cp1252 apostrophe also match the UTF-8 and straight-apostrophe spellings. An item with no profession sorts after every named one.
+
+`fork_windows.py` copies that file to `profession.lua`, lists it before `main.lua`, and adds the column. Click the header, or Auto arrange, By Profession. The same window is the inventory, bags, and the bank. A saved column order from before this column is reset to the default order once; hidden columns stay hidden.
+
+Live client: `notum.ndgui-inventory` has `profession.lua`, the script tag, and the column. Restart to load it. Not tagged. `lua5.4 tests/test_item_profession.lua` passes.
+
 ## NCU Buff Watch rows and right-click cancel (2026-12-04)
 
 Buff Watch mode listed only buffs inside the warn time and packed the rest into the icon strip. Show every buff as a row now starts on, so the window opens as bars. The same check under the title menu, Buff Watch options, turns the strip back on. Past 14 rows the rest are still icons, the same cap as the addon.
