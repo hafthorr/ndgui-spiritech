@@ -1,5 +1,9 @@
 # Progress
 
+## 0.4.6 (2026-12-05)
+
+Tag `v0.4.6` is `f42fbd3` (merge of PR 16). PR 15 landed the work on main first. The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.6.zip` (42 packages, version 0.4.6). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand. Denis's Windows test fix, PR 12, is still open and is not in this release.
+
 ## Mission reward is a blank box (2026-12-05)
 
 Grious, screenshot `Downloads/image.png`. The Info page for a mission shows Description, Reward, Cash, Experience, Item reward, then an empty bordered square. That square is `slots/open_48.png`, the slot well in `info_item.xml`. Stock Info's item row is the `ItemSlotView` itself, so `ui.icon(root, fact.icon)` paints the reward. ndGUI wrapped that view (`ndgui_slotcell` around an inner `ndgui_slot`) and left the icon, content, tooltip, bind, and inspect click on the well. The inner slot stays empty, so every item fact that is not a named link (mission item rewards) is just the frame.
