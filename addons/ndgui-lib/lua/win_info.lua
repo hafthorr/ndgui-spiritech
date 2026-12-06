@@ -127,6 +127,8 @@ local function create_line(page, fact, index, cells)
 	local root = fact.row and create_row(fact, cells) or ui.load(template)
 	ui.borders(root, fact.indent * indent_width, 0, 0, fact.document and 0 or 1)
 	ui.add(lines, root)
+	-- item.xml is a slot well; the icon and the inspect click go on the inner slot.
+	local reward_slot = fact.item and not named_item and ui.find(root, "ndgui_slot") or nil
 	if named_item then
 		local icon = ui.find(root, "icon")
 		ui.content(icon, true)
@@ -136,10 +138,10 @@ local function create_line(page, fact, index, cells)
 		ui.text_color(label, colors.link)
 		ui.aoml(label, "", "<u>" .. escape_markup(fact.text) .. "</u>", false)
 		ui.tooltip(root, fact.text)
-	elseif fact.item then
-		ui.content(root, true)
-		ui.icon(root, fact.icon)
-		ui.tooltip(root, fact.text)
+	elseif reward_slot then
+		ui.content(reward_slot, true)
+		ui.icon(reward_slot, fact.icon)
+		ui.tooltip(reward_slot, fact.text)
 	elseif not fact.row then
 		ui.text(root, fact.text)
 		ui.text_color(root, fact.document and "#FFFFFF" or fact.link and colors.link or
@@ -156,8 +158,9 @@ local function create_line(page, fact, index, cells)
 		end
 	end
 	if fact.item or fact.link then
-		ui.bind(root, fact.token)
-		ui.action(root, "game.info.inspect", fact.token, "left")
+		local hit = reward_slot or root
+		ui.bind(hit, fact.token)
+		ui.action(hit, "game.info.inspect", fact.token, "left")
 	end
 	views[#views + 1] = {
 		root = root,

@@ -1,5 +1,11 @@
 # Progress
 
+## Mission reward is a blank box (2026-12-05)
+
+Grious, screenshot `Downloads/image.png`. The Info page for a mission shows Description, Reward, Cash, Experience, Item reward, then an empty bordered square. That square is `slots/open_48.png`, the slot well in `info_item.xml`. Stock Info's item row is the `ItemSlotView` itself, so `ui.icon(root, fact.icon)` paints the reward. ndGUI wrapped that view (`ndgui_slotcell` around an inner `ndgui_slot`) and left the icon, content, tooltip, bind, and inspect click on the well. The inner slot stays empty, so every item fact that is not a named link (mission item rewards) is just the frame.
+
+`win_info.lua` now puts those on `ndgui_slot`. Named-link rows are unchanged. `tests/test_providers.lua`: the Fling Shot reward's icon 4242, tooltip, and bind land on the slot, and the well has no icon. The same 16 generated-package failures. Copied `win_info.lua` into `notum.ndgui-lib/lua/`. Restart to load it. Not tagged.
+
 ## Inventory profession column (2026-12-03)
 
 Khreed asked to sort the inventory list by profession, for nanos in the bank. The screenshot is the Account Bank in list mode: Name, Count, Quality, and Profession, with the header arrow on Profession. Toothy Grin QL 116 is Adventurer there, which matches the item tables.

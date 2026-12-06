@@ -1237,7 +1237,7 @@ do
     { text = "Cash: 1986 credits", tone = "detail", indent = 0 },
     { text = "Experience: (Up to) 365 XP.", tone = "detail", indent = 0 },
     { text = "Item reward:", tone = "heading", indent = 0 },
-    { text = "Nano Crystal (Fling Shot)", tone = "detail", indent = 1, item = true, icon = 4242 },
+    { text = "Nano Crystal (Fling Shot)", tone = "detail", indent = 1, item = true, icon = 4242, token = 99 },
   }
   for _, line in ipairs(page) do line.rgb = -1 end
   local I = hub()
@@ -1250,6 +1250,12 @@ do
     local ok, err = pcall(I.env.info_show, 1, page, {}, false)
     check(ok, "hub info_show runs" .. (ok and "" or (": " .. tostring(err))))
     check(I.find(I.root, "info_lines") ~= nil and I.find(I.root, "window_title").text == "Info", "hub fills the frame with Info on info_show")
+    local slot = I.find(I.root, "ndgui_slot")
+    check(slot and slot.icon == 4242 and slot.content == true and slot.tooltip == "Nano Crystal (Fling Shot)" and slot.bound == 99,
+      "mission item reward paints on the slot (" .. tostring(slot and slot.icon) .. ")")
+    local well = I.find(I.root, "ndgui_slotcell")
+    check(well and well.icon == nil and I.find(well, "ndgui_slot") == slot,
+      "the reward well stays an empty frame")
     check(I.surfaces() <= 1, "Info does not declare its surface twice")
     check(I.find(I.root, "hub_blank") == nil or I.find(I.root, "hub_blank").visible == false, "placeholder removed")
     check((store["brief:Mission Assignment MXIL: The Rome house"] or "") ~= "", "Info keeps the mission briefing")
