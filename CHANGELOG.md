@@ -9,6 +9,14 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.4.6
+
+- **Mission Terminal.** Choosing another offer in the same roll stays on that roll. Each click was counting as a new roll.
+- **NCU.** The window can show Buff Watch bars.
+- **NCU.** Right-click cancels a removable buff, and buffs open as rows.
+- **Inventory.** Nanos in the bank can be sorted by profession.
+- **Info.** A mission's item reward shows in the slot. It was an empty frame.
+
 ## 0.4.5
 
 - **Pets.** The title icon is the info mark again. It was a white square.
