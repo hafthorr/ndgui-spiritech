@@ -1237,7 +1237,7 @@ do
     { text = "Cash: 1986 credits", tone = "detail", indent = 0 },
     { text = "Experience: (Up to) 365 XP.", tone = "detail", indent = 0 },
     { text = "Item reward:", tone = "heading", indent = 0 },
-    { text = "Nano Crystal (Fling Shot)", tone = "detail", indent = 1, item = true, icon = 4242 },
+    { text = "Nano Crystal (Fling Shot)", tone = "detail", indent = 1, item = true, icon = 4242, token = 99 },
   }
   for _, line in ipairs(page) do line.rgb = -1 end
   local I = hub()
@@ -1250,6 +1250,12 @@ do
     local ok, err = pcall(I.env.info_show, 1, page, {}, false)
     check(ok, "hub info_show runs" .. (ok and "" or (": " .. tostring(err))))
     check(I.find(I.root, "info_lines") ~= nil and I.find(I.root, "window_title").text == "Info", "hub fills the frame with Info on info_show")
+    local slot = I.find(I.root, "ndgui_slot")
+    check(slot and slot.icon == 4242 and slot.content == true and slot.tooltip == "Nano Crystal (Fling Shot)" and slot.bound == 99,
+      "mission item reward paints on the slot (" .. tostring(slot and slot.icon) .. ")")
+    local well = I.find(I.root, "ndgui_slotcell")
+    check(well and well.icon == nil and I.find(well, "ndgui_slot") == slot,
+      "the reward well stays an empty frame")
     check(I.surfaces() <= 1, "Info does not declare its surface twice")
     check(I.find(I.root, "hub_blank") == nil or I.find(I.root, "hub_blank").visible == false, "placeholder removed")
     check((store["brief:Mission Assignment MXIL: The Rome house"] or "") ~= "", "Info keeps the mission briefing")
@@ -1338,6 +1344,16 @@ do
     offers[1].selected = true
     env.mission_terminal_apply(state, offers, reward)
     check(H2.find(H2.root, "status").text:find("Roll 1", 1, true) ~= nil, "re-apply is not a roll")
+    -- choosing another offer is a new reply: fresh action references, selection flipped, order swapped
+    local pinned_same = { pinned_mode = true, has_pin = true, icon = 9, name = "Ofab Shark Mk 1", ql = 200, cost = 81000 }
+    env.mission_terminal_apply(state, {
+      { reference = 912, icon = 60, description = offers[2].description, selected = true,
+        location = "", ql = 0, credits = 0, experience = 0, rewards = {} },
+      { reference = 911, icon = 51, description = offers[1].description, selected = false },
+    }, pinned_same)
+    local status = H2.find(H2.root, "status").text
+    check(status:find("Roll 1", 1, true) and status:find("1 match", 1, true) and not status:find("credits spent", 1, true),
+      "picking another offer in this roll is not a new roll: " .. tostring(status))
     -- new offers in chosen-reward mode cost credits
     local pinned = { pinned_mode = true, has_pin = true, icon = 9, name = "Ofab Shark Mk 1", ql = 200, cost = 12500 }
     env.mission_terminal_apply(state, { { reference = 21, icon = 5, description = "Repair a machine", selected = false } }, pinned)
@@ -1543,6 +1559,82 @@ do
       "ndgui-team uses notum.ndgui-lib/ncu_strip")
   end
   if cells then cells:close() end
+end
+
+-- Player NCU Buff Watch layout: NcuEffect samples become watch rows, and cancel is a right-click.
+do
+  local H = Mock.new(addons, core, { width = W, height = Hh })
+  assert(loadfile(addons .. "/ndgui-watch/watch.lua", "t", H.env))()
+  local Watch = H.env.ui.require("ndgui.watch")
+  local NW = assert(loadfile(addons .. "/ndgui-lib/lua/ncu_watch.lua", "t", H.env))()
+  local function ncu(token, name, seconds, total, extra)
+    local effect = {
+      token = token, name = name, seconds = seconds, total_time = total, icon = token,
+      permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+    }
+    for key, value in pairs(extra or {}) do effect[key] = value end
+    return NW.adapt(effect)
+  end
+  local long = ncu(1, "Cyclic Coat of Barbs", 1200, 120000)
+  local short = ncu(2, "Minor Wilderness Protection", 40, 270000)
+  local debuff = ncu(9, "Snake Venom", 30, 3000, { hostile = true, removable = false, effect_type = "Hostile" })
+  local rows, icons = Watch.split_you({ long, short, debuff }, 0, 0, { warn = 60, max_rows = 14 })
+  check(rows[1] and rows[1].effect.name == "Snake Venom" and rows[2] and rows[2].effect.name == "Minor Wilderness Protection"
+    and #icons == 1 and icons[1].effect.name == "Cyclic Coat of Barbs",
+    "adapted NCU effects: debuff and warning are rows, the long buff is an icon")
+  check(NW.offers_cancel(long) and not NW.offers_cancel(debuff), "cancel is offered only for a removable buff")
+  local actions = {}
+  local raw_action = H.env.ui.action
+  H.env.ui.action = function(view, command, reference, button)
+    actions[#actions + 1] = { command = command, reference = reference, button = button }
+    return raw_action(view, command, reference, button)
+  end
+  NW.bind_cancel({}, long)
+  NW.bind_cancel({}, debuff)
+  check(actions[1] and actions[1].command == "game.ncu.cancel" and actions[1].reference == 1 and actions[1].button == "right"
+    and actions[2] and actions[2].reference == 0,
+    "right-click cancel is bound for a removable buff and cleared for a debuff")
+  local before = H.calls["menu.action"] or 0
+  NW.fill_menu({ pinned = {}, quiet = {}, hidden = {} }, {}, { effect = debuff })
+  H.menu_items = {}
+  NW.fill_menu({ pinned = {}, quiet = {}, hidden = {} }, {}, { effect = long })
+  check((H.calls["menu.action"] or 0) == before, "pin, mute, and hide are not a cancel command")
+  check(H.menu_items[1] and H.menu_items[1].label == "Always show as a row"
+    and H.menu_items[2].label == "Don't warn about this buff" and H.menu_items[3].label == "Hide this buff",
+    "pin, mute, and hide stay on the buff menu")
+  local hud = io.open(addons .. "/ndgui/tools/fork_hud.py", "rb")
+  check(hud ~= nil, "fork_hud.py is present")
+  if hud then
+    local src = hud:read("a")
+    hud:close()
+    local defined = src:find("def patch_player_ncu", 1, true)
+    local call = src:find('if src == "Ncu":\n            view = patch_player_ncu(view)', 1, true)
+    check(defined and call and defined < call, "player NCU view is patched inside the Ncu branch only")
+    local _, uses = src:gsub("patch_player_ncu%(", "")
+    check(uses == 2, "patch_player_ncu is defined once and called once")
+  end
+  local watch_src = io.open(addons .. "/ndgui-lib/lua/ncu_watch.lua", "rb")
+  check(watch_src ~= nil, "ncu_watch.lua is present")
+  if watch_src then
+    local body = watch_src:read("a")
+    watch_src:close()
+    check(body:find('pref("NdguiNcuWatchAllRows", "true")', 1, true) ~= nil,
+      "Buff Watch lists every buff as a row unless that option is turned off")
+  end
+  for _, name in ipairs({ "watch_host.xml", "watch_row.xml", "watch_icon.xml", "watch_line.xml", "watch_menu.xml" }) do
+    local xml = io.open(addons .. "/ndgui-lib/" .. name, "rb")
+    check(xml ~= nil, "ndgui-lib ships " .. name)
+    if xml then xml:close() end
+  end
+  local stock = here .. "/../../Packages/Core/ncu_view.lua"
+  local fork_py = addons .. "/ndgui/tools/fork_hud.py"
+  local probe = string.format(
+    "import importlib.util; spec = importlib.util.spec_from_file_location('fork_hud', %q); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); src = open(%q, encoding='utf-8').read(); out = mod.patch_player_ncu(src); need = ('notum.ndgui-lib/ncu_watch', 'WatchLayout.contribute', 'WatchLayout.layout', 'WatchLayout.initial_mode', 'WatchLayout.apply_mode'); missing = [item for item in need if item not in out]; assert not missing and out.count('WatchLayout.present') == 2 and 'ncu_watch' not in src; print('ok')",
+    fork_py, stock)
+  local pipe = io.popen("python3 -c " .. string.format("%q", probe))
+  local reported = pipe:read("*a") or ""
+  local closed = pipe:close()
+  check(closed and reported:find("ok", 1, true), "patch_player_ncu inserts the Buff Watch hook into stock ncu_view")
 end
 
 print(fail == 0 and "ALL PASS" or ("FAILURES " .. fail)); os.exit(fail == 0 and 0 or 1)
