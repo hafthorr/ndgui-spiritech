@@ -154,6 +154,14 @@ if C then
   local src = io.open(addons .. "/ndgui-compass/main.lua", "rb"):read("a")
   check(not src:find('"GFX_GUI_NDGUI_', 1, true) and not src:find('"GFX_NDGUI_', 1, true),
     "compass does not quote a custom atlas id")
+  local sprites, tinted_true = 0, 0
+  for call in src:gmatch("ui%.compass%.sprite%([^%)]*%)") do
+    sprites = sprites + 1
+    local tinted = call:match(", ([tf][a-z]+)%)$")
+    check(tinted == "true" or tinted == "false", "compass sprite passes a boolean tint: " .. call)
+    if tinted == "true" then tinted_true = tinted_true + 1 end
+  end
+  check(sprites == 7 and tinted_true == 2, "compass tint is false on ndGUI art and true on the two stock bands")
 end
 -- No skin: swap a 320px frame of band.png. graphic_width 0 selects that path.
 local C2 = load_pkg("ndgui-compass")

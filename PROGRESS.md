@@ -1,5 +1,14 @@
 # Progress
 
+## Discord: compass and the ranged shop (2026-12-06)
+
+Two separate failures from the 0.4.6 thread. They are not the same bug.
+
+Client 0.3.11 `ui.compass.sprite` takes a 5th boolean, `tinted` (`docs/lua-api/ui-compass.md`). Stock `UI/Packages/Compass/main.lua` passes `true` for the scale and `false` for the waypoint. The 7 calls in `addons/ndgui-compass/main.lua` now do the same: ndGUI band, waypoint, and caret `false`, stock band `true`, stock waypoint `false`. The GitHub install merges the skin, so that path is the one that calls `sprite`. The launcher install draws `compass/frame/NNNN.png` and does not call it. `tests/test_providers.lua` checks the 7 calls and those two `true`s.
+
+The shop failure is list mode on Trade (`prk.trade`). `reconcile` in the forked trade window calls `shop_table:show` for every catalog item, and `Table:show` creates a widget row per item in that one `trade_apply`. Grid mode only fills `shop_capacity` slots. `000 - Ranged Weapons` is the catalog large enough to exhaust the Lua instruction budget. The client then disables that package for the process (`docs/lua-api/README.md`), so later shops stay dead until a full restart. Both installs share this trade code. Every ndGUI package loads `grid.lua`, which loads `button.lua`, and that hook runs on each `ui.find` and `ui.visible` while the rows are built. Stock trade does not. The list is built twice per open: `layout` calls `reconcile`, then `trade_apply` calls it again.
+
+
 ## 0.4.6 (2026-12-05)
 
 Tag `v0.4.6` is `f42fbd3` (merge of PR 16). PR 15 landed the work on main first. The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.6.zip` (42 packages, version 0.4.6). `Client.xml` and `.installed.json` were not touched. Restart to load it. Portal upload is by hand. Denis's Windows test fix, PR 12, is still open and is not in this release.
