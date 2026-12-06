@@ -9,6 +9,11 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.4.7
+
+- **Compass.** The skin install passes the tint flag `ui.compass.sprite` requires, so the compass stays loaded.
+- **Trade.** A large shop in list mode keeps one screen of rows. Building a row for every item exhausted the Lua instruction budget and disabled trade until restart.
+
 ## 0.4.6
 
 - **Mission Terminal.** Choosing another offer in the same roll stays on that roll. Each click was counting as a new roll.
