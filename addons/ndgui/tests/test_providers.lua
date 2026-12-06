@@ -717,9 +717,12 @@ check(xml_ok and xml_count > 10, "all " .. xml_count .. " package XML files are 
 local missing = {}
 local p2 = io.popen('ls -d "' .. addons .. '"/ndgui*/*.xml')
 for path in p2:lines() do
-  local src = io.open(path, "rb"):read("a")
+  local fh = io.open(path, "rb")
+  local src = fh:read("a")
+  fh:close() -- Windows allows ~512 open files: close each one
   for rel in src:gmatch('library://notum%.ndgui%-lib/([^"]+)') do
-    if not io.open(addons .. "/ndgui-lib/assets/" .. rel, "rb") then missing[#missing + 1] = rel end
+    local asset = io.open(addons .. "/ndgui-lib/assets/" .. rel, "rb")
+    if asset then asset:close() else missing[#missing + 1] = rel end
   end
 end
 p2:close()
