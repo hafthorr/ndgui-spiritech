@@ -189,8 +189,8 @@ local function apply_atlas(reading)
 	local offset = (band_width * (-(reading.heading - math.pi / 2) / turn) - view_width / 2) % band_width
 	ui.compass.offset(band, offset, 0)
 	ui.compass.begin(band)
-	ui.compass.sprite(band, art.band, band_width / 2, LINE_Y)
-	ui.compass.sprite(band, art.band, band_width * 1.5, LINE_Y)
+	ui.compass.sprite(band, art.band, band_width / 2, LINE_Y, false)
+	ui.compass.sprite(band, art.band, band_width * 1.5, LINE_Y, false)
 	local text = ""
 	if reading.has_waypoint and reading.has_position and reading.waypoint_playfield == reading.playfield then
 		local dx, dz = reading.waypoint_x - reading.x, reading.waypoint_z - reading.z
@@ -198,10 +198,10 @@ local function apply_atlas(reading)
 		local shift = (reading.heading - bearing) / turn * band_width
 		local col = view_width / 2 + shift - math.floor(shift / band_width + 0.5) * band_width
 		col = math.max(EDGE, math.min(view_width - EDGE, col))
-		ui.compass.sprite(band, art.waypoint, offset + col, MARKER_Y)
+		ui.compass.sprite(band, art.waypoint, offset + col, MARKER_Y, false)
 		text = metres(math.sqrt(dx * dx + dz * dz))
 	end
-	ui.compass.sprite(band, art.caret, offset + view_width / 2, CARET_Y)
+	ui.compass.sprite(band, art.caret, offset + view_width / 2, CARET_Y, false)
 	ui.compass.finish(band)
 	ui.text(distance, text)
 	ui.text(distance_shadow, text)
@@ -215,15 +215,15 @@ local function apply_stock(reading)
 	local offset = (band_width * (-(reading.heading - math.pi / 2) / turn) - view_width / 2) % band_width
 	ui.compass.offset(band, offset, 0)
 	ui.compass.begin(band)
-	ui.compass.sprite(band, STOCK.band, band_width / 2, line_y)
-	ui.compass.sprite(band, STOCK.band, band_width * 1.5, line_y)
+	ui.compass.sprite(band, STOCK.band, band_width / 2, line_y, true)
+	ui.compass.sprite(band, STOCK.band, band_width * 1.5, line_y, true)
 	local text = ""
 	if reading.has_waypoint and reading.has_position and reading.waypoint_playfield == reading.playfield then
 		local dx, dz = reading.waypoint_x - reading.x, reading.waypoint_z - reading.z
 		local bearing = math.atan(dz, dx) % turn
 		local shift = (reading.heading - bearing) / turn * band_width
 		local col = view_width / 2 + shift - math.floor(shift / band_width + 0.5) * band_width
-		ui.compass.sprite(band, STOCK.waypoint, offset + col, line_y)
+		ui.compass.sprite(band, STOCK.waypoint, offset + col, line_y, false)
 		text = metres(math.sqrt(dx * dx + dz * dz))
 	end
 	ui.compass.finish(band)

@@ -78,7 +78,54 @@ ALT_HITS = ('<TextView name="ndgui_alt_hits" value="" visible="false" color="C6A
             'layout_borders="Rect(4,0,0,0)" tooltip="" />')
 
 
+def trade_list(ddir):
+    # List mode used to build a widget row for every shop item inside one trade_apply.
+    # A large catalog (000 - Ranged Weapons) exhausts the Lua instruction budget and the
+    # client disables the trade package for the rest of the process. The table keeps one
+    # screen of rows when window = true. layout() already fills the list, so trade_apply
+    # does not fill it a second time.
+    path = os.path.join(ddir, "main.lua")
+    code = open(path, encoding="utf-8").read()
+    code = must(
+        code,
+        "local frame, reconcile, set_view_mode, sync_menu\n",
+        "local frame, reconcile, set_view_mode, sync_menu\nlocal laid_out = false\n",
+        "Trade/main.lua",
+    )
+    code = must(
+        code,
+        "local shop_table = Table.create({\n\thost = shop_list,\n\tfit_columns = true,\n",
+        "local shop_table = Table.create({\n\thost = shop_list,\n\tfit_columns = true,\n\twindow = true,\n",
+        "Trade/main.lua",
+    )
+    code = must(
+        code,
+        "\tif reconcile then\n\t\treconcile()\n\tend\nend\nlocal function sort_by(id)\n",
+        "\tif reconcile then\n\t\treconcile()\n\t\tlaid_out = true\n\tend\nend\nlocal function sort_by(id)\n",
+        "Trade/main.lua",
+    )
+    code = must(
+        code,
+        "function trade_apply(state, shop, partner, ours)\n\tlocal changed_mode = mode ~= state.mode\n",
+        "function trade_apply(state, shop, partner, ours)\n"
+        "\tlaid_out = false\n"
+        "\tlocal changed_mode = mode ~= state.mode\n",
+        "Trade/main.lua",
+    )
+    code = must(
+        code,
+        "\tsync_menu()\n\treconcile()\nend\nui.visible(shop_dock, shop_view == \"grid\")\n",
+        "\tsync_menu()\n\tif not laid_out then\n\t\treconcile()\n\tend\nend\n"
+        "ui.visible(shop_dock, shop_view == \"grid\")\n",
+        "Trade/main.lua",
+    )
+    open(path, "w", encoding="utf-8", newline="\n").write(code)
+
+
 def special(src, ddir):
+    if src == "Trade":
+        trade_list(ddir)
+        return
     if src != "Inventory":
         return
     path = os.path.join(ddir, "window.xml")

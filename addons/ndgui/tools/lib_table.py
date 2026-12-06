@@ -72,6 +72,215 @@ MIGRATE = '''	-- ndGUI: settings saved by older ndGUI, rewritten once in the sto
 		ndgui_migrate(options)
 '''
 
+# One screen of rows. A shop catalog is sorted in full and only this many widgets are built,
+# recycled as the list scrolls. Past this, one trade_apply crosses the client's instruction budget.
+WINDOW = r'''
+	local WINDOW_CAP = 64
+
+	function Table:make_pad()
+		local pad = ui.shared_layout("table_row_silent.xml")
+		ui.enabled(pad, false)
+		ui.limits(pad, 0, 0, -1, -1)
+		ui.size(pad, -1, 0)
+		return pad
+	end
+
+	function Table:drop_pads()
+		if self.pad_before then
+			ui.destroy(self.pad_before)
+			self.pad_before = nil
+		end
+		if self.pad_after then
+			ui.destroy(self.pad_after)
+			self.pad_after = nil
+		end
+	end
+
+	function Table:stop_window()
+		self:drop_pads()
+		self.window_start = nil
+		if self.window_tracking then
+			self.window_tracking = false
+			ui.stop_updates()
+		end
+	end
+
+	function Table:window_count(total)
+		local height = ui.height(self.drop_host)
+		if type(height) ~= "number" or height < self.row_height then
+			height = self.row_height * 12
+		end
+		local count = math.ceil(height / self.row_height) + 2
+		if count > WINDOW_CAP then
+			count = WINDOW_CAP
+		end
+		if count > total then
+			count = total
+		end
+		if count < 1 then
+			count = 1
+		end
+		return count
+	end
+
+	-- nil: materialize every entry. Otherwise the visible slice, with pads holding the scroll height.
+	function Table:open_window(ordered)
+		if not self.options.window or self.options.stable then
+			return nil
+		end
+		local count = self:window_count(#ordered)
+		if #ordered <= count then
+			self:stop_window()
+			return nil
+		end
+		local offset = ui.scroll_offset(self.drop_host)
+		if type(offset) ~= "number" or offset < 0 then
+			offset = 0
+		end
+		local start = math.floor(offset / self.row_height)
+		local max_start = #ordered - count
+		if start > max_start then
+			start = max_start
+		end
+		if start < 0 then
+			start = 0
+		end
+		if not self.pad_before or #self.rows ~= count then
+			self:drop_pads()
+			while #self.rows > 0 do
+				ui.destroy(self.rows[#self.rows].root)
+				self.rows[#self.rows] = nil
+			end
+			self.pad_before = self:make_pad()
+			ui.add(self.host, self.pad_before)
+			while #self.rows < count do
+				self.rows[#self.rows + 1] = self:create_row()
+			end
+			self.pad_after = self:make_pad()
+			ui.add(self.host, self.pad_after)
+		end
+		ui.size(self.pad_before, -1, start * self.row_height)
+		ui.size(self.pad_after, -1, (#ordered - start - count) * self.row_height)
+		local slice = {}
+		for index = 1, count do
+			slice[index] = ordered[start + index]
+		end
+		self.window_start = start
+		if not self.window_tracking then
+			self.window_tracking = true
+			ui.on_update(function()
+				if not self.window_tracking or not self.cached_order then
+					return
+				end
+				local next_offset = ui.scroll_offset(self.drop_host)
+				if type(next_offset) ~= "number" or next_offset < 0 then
+					next_offset = 0
+				end
+				local count = self:window_count(#self.cached_order)
+				if math.floor(next_offset / self.row_height) ~= self.window_start or count ~= #self.rows then
+					self:show(self.entries, self.cached_order)
+				end
+			end)
+		end
+		return slice
+	end
+
+'''
+
+ORDERED_OLD = '''	function Table.ordered(entries, policy)
+		local ordered, positions = {}, {}
+		for index, entry in ipairs(entries) do
+			ordered[index], positions[entry] = entry, index
+		end
+		table.sort(ordered, function(left, right)
+			if policy.group then
+				local group = policy.group(left, right)
+				if group ~= 0 then
+					return group < 0
+				end
+			end
+			if policy.value then
+				local a, b = policy.value(left), policy.value(right)
+				if a ~= b then
+					if policy.descending then
+						return a > b
+					end
+					return a < b
+				end
+			end
+'''
+
+ORDERED_NEW = '''	function Table.ordered(entries, policy)
+		local ordered, positions, keys = {}, {}, nil
+		for index, entry in ipairs(entries) do
+			ordered[index], positions[entry] = entry, index
+		end
+		-- Once per entry. The comparison used to call value again for every pair.
+		if policy.value then
+			keys = {}
+			for _, entry in ipairs(entries) do
+				keys[entry] = policy.value(entry)
+			end
+		end
+		table.sort(ordered, function(left, right)
+			if policy.group then
+				local group = policy.group(left, right)
+				if group ~= 0 then
+					return group < 0
+				end
+			end
+			if keys then
+				local a, b = keys[left], keys[right]
+				if a ~= b then
+					if policy.descending then
+						return a > b
+					end
+					return a < b
+				end
+			end
+'''
+
+SHOW_OLD = '''	function Table:show(entries, ordered)
+		self.entries = entries
+		ordered = ordered or self:order(entries)
+		local locked = ui.in_combat()
+'''
+
+SHOW_NEW = '''	function Table:show(entries, ordered)
+		self.entries = entries
+		ordered = ordered or self:order(entries)
+		self.cached_order = ordered
+		local locked = ui.in_combat()
+'''
+
+UNLOCKED_OLD = '''		if not locked then
+			if self.options.stable then
+'''
+
+UNLOCKED_NEW = '''		if not locked then
+			local slice = self:open_window(ordered)
+			if slice then
+				ordered = slice
+			end
+			if self.options.stable then
+'''
+
+CLEAR_OLD = '''	function Table:clear()
+		if ui.in_combat() then
+			return
+		end
+		for _, row in ipairs(self.rows) do
+'''
+
+CLEAR_NEW = '''	function Table:clear()
+		if ui.in_combat() then
+			return
+		end
+		self:stop_window()
+		self.cached_order = nil
+		for _, row in ipairs(self.rows) do
+'''
+
 
 def build():
     code = open(CORE, encoding="utf-8").read()
@@ -86,8 +295,22 @@ def build():
             raise SystemExit("Core/table.lua is not the shape this ndGUI expects (" + needed.strip().splitlines()[0] +
                              "). Update the game first; if it is up to date, this ndGUI needs an update.")
     body = body.replace(anchor, MIGRATE)
+    show_at = "\tfunction Table:show(entries, ordered)\n"
+    for old, new, label in (
+        (ORDERED_OLD, ORDERED_NEW, "ordered"),
+        (SHOW_OLD, SHOW_NEW, "show"),
+        (UNLOCKED_OLD, UNLOCKED_NEW, "unlocked show"),
+        (CLEAR_OLD, CLEAR_NEW, "clear"),
+    ):
+        if body.count(old) != 1:
+            raise SystemExit("Core/table.lua is not the shape this ndGUI expects (" + label + ").")
+        body = body.replace(old, new)
+    if body.count(show_at) != 1:
+        raise SystemExit("Core/table.lua is not the shape this ndGUI expects (show anchor).")
+    body = body.replace(show_at, WINDOW + show_at, 1)
     head = ("-- ndGUI: generated by ndgui/tools/lib_table.py from UI/Packages/Core/table.lua. Do not hand-edit.\n"
-            "-- Core's column menu (show / hide, Move Left / Right, drag a header) on every table.\n")
+            "-- Core's column menu (show / hide, Move Left / Right, drag a header) on every table.\n"
+            "-- Shop lists (window = true) keep one screen of rows. Sort keys are computed once.\n")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w", encoding="utf-8", newline="\n").write(head + body + "\n")
 
