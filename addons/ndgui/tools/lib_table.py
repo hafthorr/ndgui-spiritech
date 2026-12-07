@@ -76,24 +76,59 @@ MIGRATE = '''	-- ndGUI: settings saved by older ndGUI, rewritten once in the sto
 # recycled as the list scrolls. Past this, one trade_apply crosses the client's instruction budget.
 WINDOW = r'''
 	local WINDOW_CAP = 64
+	-- The host rejects a widget taller than this ("UI geometry must be finite and within the supported extent").
+	local PAD_EXTENT = 16384
+
+	-- Width is content-driven on both sides. Height is one finite size on both sides, never above the extent.
+	function Table:size_pad(pad, height)
+		if height < 0 then
+			height = 0
+		end
+		if height > PAD_EXTENT then
+			height = PAD_EXTENT
+		end
+		ui.limits(pad, -1, height, -1, height)
+		ui.size(pad, -1, height)
+	end
 
 	function Table:make_pad()
 		local pad = ui.shared_layout("table_row_silent.xml")
 		ui.enabled(pad, false)
-		ui.limits(pad, 0, 0, -1, -1)
-		ui.size(pad, -1, 0)
+		self:size_pad(pad, 0)
 		return pad
 	end
 
+	-- Pieces of at most PAD_EXTENT that add up to the gap. One widget cannot hold a long shop.
+	function Table:gap_chunks(pixels)
+		if pixels < 0 then
+			pixels = 0
+		end
+		local chunks = {}
+		repeat
+			local height = pixels
+			if height > PAD_EXTENT then
+				height = PAD_EXTENT
+			end
+			chunks[#chunks + 1] = height
+			pixels = pixels - height
+		until pixels <= 0
+		return chunks
+	end
+
+	function Table:drop_list(list)
+		if not list then
+			return
+		end
+		for _, pad in ipairs(list) do
+			ui.destroy(pad)
+		end
+	end
+
 	function Table:drop_pads()
-		if self.pad_before then
-			ui.destroy(self.pad_before)
-			self.pad_before = nil
-		end
-		if self.pad_after then
-			ui.destroy(self.pad_after)
-			self.pad_after = nil
-		end
+		self:drop_list(self.pads_before)
+		self:drop_list(self.pads_after)
+		self.pads_before, self.pads_after = nil, nil
+		self.pad_before, self.pad_after = nil, nil
 	end
 
 	function Table:stop_window()
@@ -145,22 +180,40 @@ WINDOW = r'''
 		if start < 0 then
 			start = 0
 		end
-		if not self.pad_before or #self.rows ~= count then
+		local before_chunks = self:gap_chunks(start * self.row_height)
+		local after_chunks = self:gap_chunks((#ordered - start - count) * self.row_height)
+		local pads_match = self.pads_before and #self.pads_before == #before_chunks
+			and self.pads_after and #self.pads_after == #after_chunks
+		if not pads_match or #self.rows ~= count then
 			self:drop_pads()
 			while #self.rows > 0 do
 				ui.destroy(self.rows[#self.rows].root)
 				self.rows[#self.rows] = nil
 			end
-			self.pad_before = self:make_pad()
-			ui.add(self.host, self.pad_before)
+			self.pads_before = {}
+			for index = 1, #before_chunks do
+				local pad = self:make_pad()
+				self.pads_before[index] = pad
+				ui.add(self.host, pad)
+			end
+			self.pad_before = self.pads_before[1]
 			while #self.rows < count do
 				self.rows[#self.rows + 1] = self:create_row()
 			end
-			self.pad_after = self:make_pad()
-			ui.add(self.host, self.pad_after)
+			self.pads_after = {}
+			for index = 1, #after_chunks do
+				local pad = self:make_pad()
+				self.pads_after[index] = pad
+				ui.add(self.host, pad)
+			end
+			self.pad_after = self.pads_after[1]
 		end
-		ui.size(self.pad_before, -1, start * self.row_height)
-		ui.size(self.pad_after, -1, (#ordered - start - count) * self.row_height)
+		for index, height in ipairs(before_chunks) do
+			self:size_pad(self.pads_before[index], height)
+		end
+		for index, height in ipairs(after_chunks) do
+			self:size_pad(self.pads_after[index], height)
+		end
 		local slice = {}
 		for index = 1, count do
 			slice[index] = ordered[start + index]

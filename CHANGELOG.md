@@ -9,6 +9,8 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+- **Trade:** A large shop in list mode opens again, and the list still scrolls to the last item. Previously, the spacer behind that list had a minimum larger than its maximum, which closed the trade window. This is now fixed.
+
 ## 0.4.7
 
 - **Compass.** The skin install passes the tint flag `ui.compass.sprite` requires, so the compass stays loaded.
