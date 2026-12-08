@@ -72,7 +72,8 @@ local function present(slot, entry)
 	-- Items send their cooldown as centered countdown text (big, readable); perks send theirs as small
 	-- bottom-right text (2m, badge or corner). Show both the same way: a timer there moves to the centre.
 	-- Plain counts (stacks) stay where they are.
-	local badge, corner, center = entry.badge, entry.corner, entry.countdown
+	-- Client 0.3.13 no longer sends `badge`; treat a missing one as empty.
+	local badge, corner, center = entry.badge or "", entry.corner, entry.countdown
 	if center == "" and is_timer(badge) then
 		badge, center = "", badge
 	elseif center == "" and is_timer(corner) then
