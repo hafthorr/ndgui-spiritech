@@ -63,7 +63,10 @@ local function point(field)
 end
 
 -- ---- state ------------------------------------------------------------------
-local opened, buttons, first_time = false, true, true
+-- first_time starts false: a map left open at logout is shown again before planet_map_restore
+-- says whether this is the first opening, and a true default here moved it to 95,72 every login.
+-- A real first opening still gets 95,72, from planet_map_restore or Window.create.
+local opened, buttons, first_time = false, true, false
 local first_pending, centre_pending = false, false
 local zoom, records, revision, extras = 0, 0, -1, 0
 local frame
