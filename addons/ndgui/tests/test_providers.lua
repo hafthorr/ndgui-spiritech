@@ -973,6 +973,33 @@ do
   end
 end
 
+-- Planet Map keeps its saved place. A map left open at logout is shown again at login before
+-- planet_map_restore says it isn't the first opening; that must not move it to 95,72.
+do
+  local map_surface = { attach = function() end, pan = function() end, zoom = function() end,
+    read = function(f) return ({ width = 400, height = 400, screen_width = 2000, screen_height = 1334 })[f] or 0 end,
+    markers_begin = function() end, markers_end = function() end, sprite = function() end, fan = function() end }
+  local function open_map(calls)
+    local H = Mock.new(addons, core, { width = W, height = Hh, loose = true, map_surface = map_surface })
+    local ok, err = pcall(H.load_package, "ndgui-planet-map")
+    check(ok, "ndgui-planet-map loads (loose host)" .. (ok and "" or (": " .. tostring(err))))
+    if not ok then return { x = "?", y = "?" } end
+    H.env.game.planet_map = { point = function() return 0 end, record = function() end, choose = function() end }
+    H.root.x, H.root.y = 300, 400  -- where the saved WindowFrame put it
+    for _, call in ipairs(calls) do H.env[call[1]](table.unpack(call, 2)) end
+    H.env.planet_map_update(1, 3)
+    return H.root
+  end
+  local root = open_map({ { "planet_map_visibility", true }, { "planet_map_restore", 2, true, false } })
+  check(root.x == 300 and root.y == 400, "planet map open at logout keeps its saved place (" .. root.x .. "," .. root.y .. ")")
+  root = open_map({ { "planet_map_visibility", true } })
+  check(root.x == 300 and root.y == 400, "planet map keeps its saved place if no restore arrives (" .. root.x .. "," .. root.y .. ")")
+  root = open_map({ { "planet_map_restore", 2, true, false }, { "planet_map_visibility", true } })
+  check(root.x == 300 and root.y == 400, "planet map opened after the restore keeps its saved place (" .. root.x .. "," .. root.y .. ")")
+  root = open_map({ { "planet_map_restore", 0, true, true }, { "planet_map_visibility", true } })
+  check(root.x == 95 and root.y == 72, "a character's first planet map opens at 95,72 (" .. root.x .. "," .. root.y .. ")")
+end
+
 -- Missions: collapsible header, list + detail pane, binding kept on rows and the detail icon.
 do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
