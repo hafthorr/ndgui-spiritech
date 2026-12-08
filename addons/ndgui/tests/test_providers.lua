@@ -762,12 +762,49 @@ for _, case in ipairs({
   check(ok, case[1] .. " loads (loose host)" .. (ok and "" or (": " .. tostring(err))))
   if ok then check(role(H, case[2]), case[1] .. " declares " .. case[2]) end
 end
+-- Raid bars (client 0.3.13: 204x36 with a 24px health bar): the ndGUI plate frames the stock
+-- content at its own size instead of squeezing it.
+do
+  local f = io.open(addons .. "/ndgui-raid-bar/window.xml", "rb")
+  local xml = f and f:read("a") or ""
+  if f then f:close() end
+  check(xml:find('name="raid_bar_window"[^>]*view_layout="stacked"[^>]*min_size="Point%(210,40%)"')
+    and xml:find('chrome/plate.png" min_size="Point(210,40)" max_size="Point(210,40)"', 1, true)
+    and xml:find('<View view_layout="horizontal" min_size="Point(204,36)" max_size="Point(204,36)" layout_borders="Rect(3,2,0,0)">', 1, true),
+    "raid bar: 210x40 ndGUI plate around the 204x36 stock content")
+end
 -- Hideable columns: every table window loads with the ndgui-lib table, and toggling works.
 for _, case in ipairs({ "ndgui-nano-programs", "ndgui-inventory", "ndgui-friends", "ndgui-trade",
   "ndgui-actions", "ndgui-market" }) do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, case)
   check(ok, case .. " loads with the ndgui-lib table" .. (ok and "" or (": " .. tostring(err))))
+end
+-- Nano Programs on client 0.3.13: the tab drop-target callbacks exist and run, and the toolbar
+-- reflow moves the square-button wraps (chrome_or), not the bare Buttons.
+do
+  local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+  local ok, err = pcall(H.load_package, "ndgui-nano-programs")
+  if ok then
+    local env = H.env
+    for _, name in ipairs({ "nano_programs_tab", "nano_programs_show_tab", "nano_programs_apply" }) do
+      check(type(env[name]) == "function", "nano programs defines " .. name)
+    end
+    local nano = { token = 7, icon = 0, name = "Alpha", school = 2, nano_cost = 10, ncu_cost = 1, time = 0, radius = 0,
+      attack_range = 0, attack_delay = 0, recharge_delay = 0, nanoline = "", stacking_order = 0, level = 1, tab = 2, slot = 0 }
+    ok, err = pcall(function()
+      for tab = 0, 5 do env.nano_programs_tab(tab, 500 + tab) end
+      env.nano_programs_apply({ nano }, 201, 202)
+      env.nano_programs_show_tab(2)
+    end)
+    check(ok, "nano programs tab, apply and show_tab callbacks run" .. (ok and "" or (": " .. tostring(err))))
+    local src = io.open(addons .. "/ndgui-nano-programs/main.lua", "rb"):read("a")
+    check(src:find("local function chrome_or(btn)", 1, true) and src:find("local wrap = chrome_or(view)", 1, true)
+      and src:find("{ view = wrap, width = width, row = 1 }", 1, true),
+      "nano programs toolbar reflows the square-button wraps")
+  else
+    check(false, "nano programs loads for the 0.3.13 callback checks: " .. tostring(err))
+  end
 end
 do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
