@@ -591,6 +591,18 @@ if B then
   check(s[4].corner == "" and s[4].center == "1:20", "m:ss timers move too")
   check(s[5].badge == "" and s[5].center == "1m", "perk timer in the badge moves to the centre")
   check(s[6].badge == "3" and s[6].center == "", "a badge count stays")
+  -- Client 0.3.13 dropped `badge` from HotbarSlot and added `unready`.
+  local current = {}
+  for i = 1, 10 do current[i] = { token = i, icon = 0, content = "", tooltip = "", faded = false, graphic = "", caption = "", corner = "", countdown = "", unready = 0 } end
+  current[1].corner = "5m"
+  current[2].corner = "7"
+  local ran, err = pcall(B.env.hotbar_apply, { activate = 1, previous = 2, next = 3, spinner = 4, vertical = false, active = true, row = 3 }, current)
+  check(ran, "hotbar_apply runs on 0.3.13 slots, which have no badge" .. (ran and "" or (": " .. tostring(err))))
+  s = {}
+  slots_of(B.root)
+  check(s[1].corner == "" and s[1].center == "5m", "0.3.13: perk timer in the corner still moves to the centre")
+  check(s[2].corner == "7" and s[2].center == "", "0.3.13: a stack count stays in the corner")
+  check(s[6].badge == "", "0.3.13: a slot without a badge clears the old one")
 end
 
 -- Control Center on client 0.3.5+: Options come from ui.settings and this package's own <Options>.
