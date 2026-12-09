@@ -55,8 +55,12 @@ local function arrange(vertical_mode)
 	arranged_vertical = vertical_mode
 end
 
--- "2m", "30s", "1h", "1:20", "1m 30s": a time, not a stack count
+-- "2m", "30s", "1h", "1:20", "1m 30s": a time, not a stack count.
+-- Client 0.3.13 dropped HotbarSlot.badge; a missing string is not a timer.
 local function is_timer(text)
+	if type(text) ~= "string" or text == "" then
+		return false
+	end
 	return text:find("%d") ~= nil and text:find("[smhd:]") ~= nil and text:find("^[%d%s:%.smhd]+$") ~= nil
 end
 
@@ -72,7 +76,7 @@ local function present(slot, entry)
 	-- Items send their cooldown as centered countdown text (big, readable); perks send theirs as small
 	-- bottom-right text (2m, badge or corner). Show both the same way: a timer there moves to the centre.
 	-- Plain counts (stacks) stay where they are.
-	local badge, corner, center = entry.badge, entry.corner, entry.countdown
+	local badge, corner, center = entry.badge or "", entry.corner or "", entry.countdown or ""
 	if center == "" and is_timer(badge) then
 		badge, center = "", badge
 	elseif center == "" and is_timer(corner) then
@@ -81,6 +85,7 @@ local function present(slot, entry)
 	ui.badge(slot, badge)
 	ui.corner(slot, corner)
 	ui.center(slot, center)
+	ui.unready(slot, entry.unready or 0)
 end
 
 function hotbar_apply(state, entries)

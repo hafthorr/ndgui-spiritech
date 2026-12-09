@@ -591,6 +591,17 @@ if B then
   check(s[4].corner == "" and s[4].center == "1:20", "m:ss timers move too")
   check(s[5].badge == "" and s[5].center == "1m", "perk timer in the badge moves to the centre")
   check(s[6].badge == "3" and s[6].center == "", "a badge count stays")
+  -- Client 0.3.13: HotbarSlot has no badge, and unready is the cooldown shade.
+  local bare = {}
+  for i = 1, 10 do bare[i] = { token = i, icon = 0, content = "", tooltip = "", faded = false, graphic = "", caption = "" } end
+  bare[1].unready = 0.4
+  bare[2].corner = "2m"
+  bare[3].countdown = "4m"
+  local ok_bare, err_bare = pcall(B.env.hotbar_apply, { activate = 1, previous = 2, next = 3, spinner = 4, vertical = false, active = true, row = 3 }, bare)
+  check(ok_bare, "hotbar accepts a 0.3.13 slot with no badge" .. (ok_bare and "" or (": " .. tostring(err_bare))))
+  slots_of(B.root)
+  check(s[11].unready == 0.4 and s[12].center == "2m" and s[13].center == "4m",
+    "unready shade and corner timers still land (" .. tostring(s[11] and s[11].unready) .. ")")
 end
 
 -- Control Center on client 0.3.5+: Options come from ui.settings and this package's own <Options>.
@@ -768,6 +779,24 @@ for _, case in ipairs({ "ndgui-nano-programs", "ndgui-inventory", "ndgui-friends
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, case)
   check(ok, case .. " loads with the ndgui-lib table" .. (ok and "" or (": " .. tostring(err))))
+end
+do
+  local manifest = io.open(addons .. "/ndgui-nano-programs/package.xml")
+  if manifest then
+    manifest:close()
+    local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+    local ok, err = pcall(H.load_package, "ndgui-nano-programs")
+    if ok then
+      check(type(H.env.nano_programs_tab) == "function" and type(H.env.nano_programs_show_tab) == "function",
+        "nano programs exports the 0.3.13 tab callbacks")
+      local ok_tab, err_tab = pcall(H.env.nano_programs_tab, 0, 11)
+      check(ok_tab, "nano_programs_tab binds a tab drop" .. (ok_tab and "" or (": " .. tostring(err_tab))))
+      local ok_show, err_show = pcall(H.env.nano_programs_show_tab, 1)
+      check(ok_show, "nano_programs_show_tab opens a school" .. (ok_show and "" or (": " .. tostring(err_show))))
+      local ok_apply, err_apply = pcall(H.env.nano_programs_apply, {}, 21, 22)
+      check(ok_apply, "nano_programs_apply takes the space and slot drops" .. (ok_apply and "" or (": " .. tostring(err_apply))))
+    end
+  end
 end
 do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
