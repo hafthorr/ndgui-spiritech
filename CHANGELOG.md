@@ -9,6 +9,12 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.4.9
+
+- **Shortcut bars:** Shortcut bars stay on the ndGUI plates, and a cooldown draws across the icon. Previously, a slot with no badge text crashed the package and the stock bars came back. This is now fixed.
+- **Nano Programs:** Nano Programs stays the ndGUI window, with Favorites and a nano dragged into a cell. Previously, the package did not answer the tab calls, so the stock window came back. This is now fixed.
+- **Raid bars:** Each raid bar is the current wider bar, on the ndGUI plate.
+
 ## 0.4.8
 
 - **Trade:** A large shop in list mode opens again, and the list still scrolls to the last item. Previously, the spacer behind that list had a minimum larger than its maximum, which closed the trade window. This is now fixed.

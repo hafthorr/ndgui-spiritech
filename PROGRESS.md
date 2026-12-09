@@ -1,5 +1,36 @@
 # Progress
 
+## Shortcut bars and Nano Programs fell back on 0.3.13 (2026-12-08)
+
+Client patch 0.3.12 to 0.3.13 (launcher log 21:02, `spiritech.version.txt` is `0.3.13`). Prefs in `~/.local/share/ProjectRubiKa/prefs/Client.xml` still select every `notum.ndgui-*` role except status bars (`ra.curved-bars`). A provider that errors is rebuilt as the built-in package for the rest of the process. `logs/client-20261208_210434.log` (and the 21:03 launch) are the only two failures:
+
+- Hotbar: `Hotbar/main.lua:60: attempt to index a nil value (local 'text')` in `present` / `hotbar_apply`. `HotbarSlot.badge` is gone. `corner` and `countdown` stay strings, and `unready` is the cooldown shade (`docs/lua-api/types.md`). `is_timer` indexed `entry.badge`.
+- Nano Programs: `The requested script entry is not a function.` Stock now calls `nano_programs_tab` and `nano_programs_show_tab` at login. The fork only defined `nano_programs_apply(snapshot)`. 0.3.13 also passes drop refs (`nano_programs_apply(snapshot, space, slots)`), a Favorites tab (`tab` 0, schools 1-5, `-1` for all), and grid `slot` placement.
+
+No other `package failed` line in that session. After the fix, `logs/client-20261208_211952.log` has none either. Every host callback documented for a role ndGUI provides is defined in the installed package (hub routes Info and Missions; the terminal package exports its five). Nine callbacks are absent because ndGUI never replaces those windows: Team Search, Knowledge, Telegraph, Grid Node, City Controller, Mission Reward Picker, Achievement Toast, and Frame Shell. They stay on the built-in packages. Achievements stays ignored (`prk.achievements` is still an unsupported role). Inventory, Wear, and Actions do not fall back. Their forks do not pass `unready`, and `slot_cells.lua` has no `unready` field, so the new cooldown shade is not drawn there. Countdown text still is (`remaining` on inventory and wear, `seconds` on actions). Wear's old `entry.locked` read is nil and does not throw; the lock icon still uses `slot_locked`. Not changed.
+
+Hotbar (`addons/ndgui-hotbar/main.lua`) treats a missing badge, corner, or countdown as empty and calls `ui.unready`. Nano Programs was regenerated from the 0.3.13 stock `main.lua` with the chrome-wrap reflow (`fork_windows.py`). Live client: `notum.ndgui-hotbar/main.lua`, `notum.ndgui-nano-programs/main.lua`, slot wells `40` (was `38`), grid spacing `2` (was `4`). Pitch stays 42. `Client.xml` was not touched. `lua5.4 tests/test_providers.lua`: hotbar accepts a slot with no badge; the nano tab callbacks run. The same missing generated-package failures, 15 now that nano is generated locally. Quit and relaunch. Not tagged.
+
+## Shop list mode dies on open (2026-12-07)
+
+Misu and Grious, after 0.4.7. Opening a shop in list mode (000 terminals and NLC shops) shows `Trade UI unavailable: Core/ui.lua:1153: Minimum dimensions cannot exceed maximum dimensions`, from `Table:make_pad` → `open_window` → `show` → trade `reconcile`. Grid mode does not take this path. A shop shorter than one screen does not either: `open_window` returns before building pads.
+
+`f362697` keeps one screen of rows for a long catalog. The two spacers that hold the scrollbar length are empty `table_row_silent.xml` buttons. `make_pad` calls `ui.limits(pad, 0, 0, -1, -1)` before the pad is in the tree. In this client `-1` is content-driven, not unlimited (`docs/lua-api/ui.md`). An empty button has nothing to measure, so the maximum comes out below the minimum of 0 and `ui.limits` throws. `tests/test_table_window.lua` stores the four numbers and does not apply that rule.
+
+The spacer stays the silent row. Width is `-1, -1`. Height is `H, H`, and a gap taller than 16384 is several pads that add up to the real height. `tools/lib_table.py` generates that. `lua5.4 tests/test_table_window.lua` rejects a finite minimum against a content-driven maximum and any size outside 16384. A 2000-item list (37658 px below an 18-row window) uses three pads, scrolls to `w2000`, and keeps one screen of rows. `button.lua` `ui.limits(mid, 0, h, -1, h)` is a measured bitmap inside a skin `pcall`, and was left alone. Released as 0.4.8. Tag `v0.4.8` is `2a6c02d` (merge of PR 18). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.8.zip` (42 packages, version 0.4.8). `Client.xml` and `.installed.json` were not touched. The in-progress target's-target files were not copied back. Restart to load it. Portal upload is by hand.
+
+## IP priorities are a client preference (2026-12-06)
+
+Set IP Priorities does not live in ndGUI or on the Spiritech server. Save Priorities calls `game.skills.save_priorities()` (host 344), the same call as stock Skills and modern-skills. The client keeps only the choices that differ from `cd_image/data/ipdist.xml`, per profession, in the machine preference `ip_priorities` at `~/.local/share/ProjectRubiKa/prefs/Client.xml`. Closing the window, compact view, a profession change, or quitting drops an edit that was not saved. A saved set is not cleared by quitting: the prefs file was replaced at 15:53 on 2026-12-06 and the key was still there.
+
+Profession ids are `cd_image/data/launcher/Professions.txt`. The stored value is Martial Artist (`2`) and Trader (`7`) only. Engineer is `3` and Meta-Physicist is `12`; neither is in the file. The 2026-11-27 note that the Engineer screen was ignoring the `2:` value was wrong: `2` is Martial Artist.
+
+The string is one machine-wide value, not a per-character file. Character layouts live in `prefs/5_161_243_214/<name>/Prefs.xml`. Two clients share `Client.xml` and each writes the copy it loaded. The last flush replaces the whole `ip_priorities` string, so a dual login can drop the other profession's block. It does not move one profession's skills onto the other. On 2026-12-06 Blaskanomics flushed at 15:52 and Blaskamancy at 15:53; `Client.xml` went out with Blaskamancy and still has no profession `12`.
+
+## Target's target on the frame (2026-12-06)
+
+The name under the plate read as a loose line. It now sits on the selection's frame. Full size uses the info row, beside profession and distance, only as wide as the text. Compact hides that row, so the same name sits on the name row. `» You` stays orange. Click still selects. The frame is the filled slot whose name is not the fight target; if both slots are someone else, it is the upper one. `tot.xml` is gone. Not landed. Copied `unit.xml`, `unit.lua`, and `ndgui-target-panels/main.lua` into the dev client so it can be looked at. Restart to load it.
+
 ## Discord: compass and the ranged shop (2026-12-06)
 
 Two separate failures from the 0.4.6 thread. They are not the same bug.
@@ -11,6 +42,14 @@ The shop list builds one screen of rows. `lib_table.py` adds `window = true`: th
 ## 0.4.7 (2026-12-06)
 
 Tag `v0.4.7` is `d69c20e` (merge of PR 17). The dev client `notum.ndgui-*` folders were replaced from `release/ndgui-0.4.7.zip` (42 packages, version 0.4.7). `Client.xml` and `.installed.json` were not touched. The in-progress target's-target files were copied back onto the target panels and the unit frame. Restart to load it. Portal upload is by hand.
+
+## Target's target (2026-12-05)
+
+The 0.3.11 client passes who the selection on a target panel is fighting as the 4th argument of `target_panel_apply`: a display name and a `TargetsTargetRef`. Stock draws it under the bars and a left click runs `game.target_panels.select_targets_target`. ndGUI replaced that package and kept only the two slots, so the argument was dropped. The `» You` chip on the unit frame was a separate guess from `game.combat`, held for 8 seconds, hidden in Compact, and not clickable.
+
+The row under the frames is that client value. `» You` in orange when the name is you, otherwise `» Name`. It stays up while they are fighting that character, including in Compact. Click selects them. The bind is refused in combat, so the name updates immediately and `ui.on_lockdown` binds when combat ends. Options, Combat, Targeting, Show target's target (`show-targets-target` on `notum.ndgui-target-panels`, on by default). The stock preference does not carry over. The combat-log chip is gone from the shared unit frame; floating numbers stay.
+
+`tests/test_providers.lua` covers Bob, `» You`, an empty name, the option, compact, and a bind that waits out combat. Copied `tot.xml`, `main.lua`, and `package.xml` into `notum.ndgui-target-panels`, and `unit.lua` plus `unit.xml` into `notum.ndgui-lib`. Restart to load it. Not tagged.
 
 ## 0.4.6 (2026-12-05)
 

@@ -266,11 +266,11 @@ def special(src, ddir):
     elif src == "RaidBar":
         path = os.path.join(ddir, "window.xml")
         xml = open(path, encoding="utf-8").read()
-        head = '<View name="raid_bar_window" capture_input="true" composite_layer="true" view_layout="horizontal" min_size="Point(176,34)" max_size="Point(176,34)">'
+        head = '<View name="raid_bar_window" capture_input="true" composite_layer="true" view_layout="horizontal" min_size="Point(204,36)" max_size="Point(204,36)">'
         xml = must(xml, head,
-                   '<View name="raid_bar_window" capture_input="true" composite_layer="true" view_layout="stacked" min_size="Point(176,34)" max_size="Point(176,34)">\n'
-                   f'    <BitmapView image="{LIB}chrome/plate.png" min_size="Point(176,34)" max_size="Point(176,34)" />\n'
-                   '    <View view_layout="horizontal" min_size="Point(170,30)" max_size="Point(170,30)" layout_borders="Rect(3,2,0,0)">', src)
+                   '<View name="raid_bar_window" capture_input="true" composite_layer="true" view_layout="stacked" min_size="Point(204,36)" max_size="Point(204,36)">\n'
+                   f'    <BitmapView image="{LIB}chrome/plate.png" min_size="Point(204,36)" max_size="Point(204,36)" />\n'
+                   '    <View view_layout="horizontal" min_size="Point(198,32)" max_size="Point(198,32)" layout_borders="Rect(3,2,0,0)">', src)
         xml = must(xml, "    </View>\n  </View>\n</root>", "    </View>\n    </View>\n  </View>\n</root>", src)
         open(path, "w", encoding="utf-8", newline="\n").write(xml)
     open(main, "w", encoding="utf-8", newline="\n").write(code)

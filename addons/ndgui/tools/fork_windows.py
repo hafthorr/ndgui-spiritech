@@ -341,17 +341,17 @@ def fork(src, role, title):
                 "Skills/main.lua",
             )
         if src == "NanoPrograms" and fn == "main.lua":
-            old = (
-                "local toolbar_buttons = {\n"
-                "\t{ view = favorites, width = 121, row = 1 },\n"
-                "\t{ view = schools[1], width = 75, row = 1 },\n"
-                "\t{ view = schools[2], width = 77, row = 1 },\n"
-                "\t{ view = schools[3], width = 54, row = 1 },\n"
-                "\t{ view = schools[4], width = 53, row = 1 },\n"
-                "\t{ view = schools[5], width = 54, row = 1 },\n"
-                "}\n"
-            )
-            new = (
+            # Client 0.3.13 measures each tab from its label and reflows the wrap.
+            # square_buttons puts chrome around the Button; moving the Button leaves the frame behind.
+            # The wrap is 22 px (CONTROL_HEIGHT), not the bare button's BUTTON_HEIGHT.
+            code = must(
+                code,
+                "local toolbar_buttons = {}\n"
+                "for _, view in ipairs({ favorites, schools[1], schools[2], schools[3], schools[4], schools[5] }) do\n"
+                "\tlocal width = math.ceil(ui.text_width(view)) + 2 * BUTTON_LABEL_SIDES\n"
+                "\tui.size(view, width, BUTTON_HEIGHT)\n"
+                "\ttoolbar_buttons[#toolbar_buttons + 1] = { view = view, width = width, row = 1 }\n"
+                "end\n",
                 "-- marketplace chrome wraps school Buttons; reflow must move the wrap, not the bare Button\n"
                 "-- (do not key on View.name — userdata may not expose the XML name attribute)\n"
                 "local function chrome_or(btn)\n"
@@ -365,28 +365,14 @@ def fork(src, role, title):
                 "\tend\n"
                 "\treturn btn\n"
                 "end\n"
-                "local toolbar_buttons = {\n"
-                "\t{ view = chrome_or(favorites), width = 121, row = 1 },\n"
-                "\t{ view = chrome_or(schools[1]), width = 75, row = 1 },\n"
-                "\t{ view = chrome_or(schools[2]), width = 77, row = 1 },\n"
-                "\t{ view = chrome_or(schools[3]), width = 54, row = 1 },\n"
-                "\t{ view = chrome_or(schools[4]), width = 53, row = 1 },\n"
-                "\t{ view = chrome_or(schools[5]), width = 54, row = 1 },\n"
-                "}\n"
-            )
-            if old not in code:
-                raise SystemExit(f"{src}: toolbar_buttons block changed shape")
-            code = code.replace(old, new, 1)
-            # Stock sizes bare 16px buttons; wrapped chrome is CONTROL_HEIGHT (22).
-            code = code.replace(
-                "local SEARCH_LABEL_WIDTH, SEARCH_FIELD_MINIMUM, CONTROL_HEIGHT, BUTTON_HEIGHT, BUTTON_GAP, ROW_GAP = 50, 100, 22, 16, 8, 4\n",
-                "local SEARCH_LABEL_WIDTH, SEARCH_FIELD_MINIMUM, CONTROL_HEIGHT, BUTTON_GAP, ROW_GAP = 50, 100, 22, 8, 4\n",
-                1,
-            )
-            code = code.replace(
-                "\tui.size(button.view, button.width, BUTTON_HEIGHT)\n",
-                "\tui.size(button.view, button.width, CONTROL_HEIGHT)\n",
-                1,
+                "local toolbar_buttons = {}\n"
+                "for _, view in ipairs({ favorites, schools[1], schools[2], schools[3], schools[4], schools[5] }) do\n"
+                "\tlocal width = math.ceil(ui.text_width(view)) + 2 * BUTTON_LABEL_SIDES\n"
+                "\tlocal host = chrome_or(view)\n"
+                "\tui.size(host, width, CONTROL_HEIGHT)\n"
+                "\ttoolbar_buttons[#toolbar_buttons + 1] = { view = host, width = width, row = 1 }\n"
+                "end\n",
+                "NanoPrograms/main.lua",
             )
         if src == "Pets" and fn == first_script:
             if 'ui.require("ncu.strip")' not in code:
