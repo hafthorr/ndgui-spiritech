@@ -1,5 +1,11 @@
 # Progress
 
+## NCU timing bar pulses on short nanos (2026-12-10)
+
+Buff Watch is on for the player NCU (`NdguiNcuWatch` in `ncu_windowConfig`). Each row's fill is `remaining / duration`, and between `ncu_apply` samples the row counts down on the wall clock (every 250 ms). The sample stored in `adapt` was `NcuEffect.seconds`, which the client documents as remaining time rounded up. A buff under ten seconds also flips `flash_lit` every half second, so the whole snapshot is replaced mid-second. The new sample is still that same rounded-up second, `sample_at` is reset, and the fill jumps back up. On a 4 s nano that is about a quarter of the bar, twice a second. On a long buff the same one-second error is invisible.
+
+`remaining_ticks` is the fine sample (100 ns ticks, the same clock `ncu.presentation` divides into centiseconds). `adapt` now uses that, and `settle` keeps a later sample from raising the bar unless more than a second came back or the new reading is longer than the previous sample (a recast). `seconds` is still what the clock text and the tooltip show. The icon-grid overlay was already `Presentation.elapsed(remaining_ticks)` and does not count down between samples, so it does not have this sawtooth. `lua5.4 tests/test_providers.lua`: the new checks pass. The same 15 generated-package failures. Copied `ncu_watch.lua` into `notum.ndgui-lib/lua/`. Restart to load it. Not tagged.
+
 ## Shortcut bars and Nano Programs fell back on 0.3.13 (2026-12-08)
 
 Client patch 0.3.12 to 0.3.13 (launcher log 21:02, `spiritech.version.txt` is `0.3.13`). Prefs in `~/.local/share/ProjectRubiKa/prefs/Client.xml` still select every `notum.ndgui-*` role except status bars (`ra.curved-bars`). A provider that errors is rebuilt as the built-in package for the rest of the process. `logs/client-20261208_210434.log` (and the 21:03 launch) are the only two failures:

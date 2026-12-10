@@ -1619,6 +1619,34 @@ do
   check(rows[1] and rows[1].effect.name == "Snake Venom" and rows[2] and rows[2].effect.name == "Minor Wilderness Protection"
     and #icons == 1 and icons[1].effect.name == "Cyclic Coat of Barbs",
     "adapted NCU effects: debuff and warning are rows, the long buff is an icon")
+  local pulsed = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, remaining_ticks = 34000000, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  check(math.abs(pulsed.remaining - 3.4) < 1e-9 and math.abs(pulsed.duration - 4) < 1e-9,
+    "the bar samples remaining ticks, not the ceiled second")
+  local again = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, remaining_ticks = 30000000, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local held = NW.settle(pulsed, 1000, 1400, again)
+  check(math.abs(held.remaining - 3.0) < 1e-9, "a later tick sample keeps draining")
+  local ceiled = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local from_ceil = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local stuck = NW.settle(ceiled, 1000, 1400, from_ceil)
+  check(math.abs(stuck.remaining - 3.6) < 1e-9, "a resample of the same ceiled second does not lift the bar")
+  local recast = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, remaining_ticks = 40000000, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local restarted = NW.settle(held, 1400, 1800, recast)
+  check(math.abs(restarted.remaining - 4) < 1e-9, "a recast is allowed to fill the bar again")
   check(NW.offers_cancel(long) and not NW.offers_cancel(debuff), "cancel is offered only for a removable buff")
   local actions = {}
   local raw_action = H.env.ui.action

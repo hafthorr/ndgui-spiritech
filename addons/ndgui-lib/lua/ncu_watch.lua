@@ -3,8 +3,10 @@
 -- draining rows, icon strip, on-target bars, and in-window alert. The standalone
 -- addon keeps the compass banner, Team Buffs, and Target Debuffs.
 --
--- Countdown between ncu_apply samples is display only. A removable buff cancels
--- on right-click through ui.action, the same binding the icon grid uses. Left-click
+-- Countdown between ncu_apply samples is display only. The sample is
+-- remaining_ticks; `seconds` is that time rounded up and must not reset the bar.
+-- A removable buff cancels on right-click through ui.action, the same binding the
+-- icon grid uses. Left-click
 -- opens pin / mute / hide. That menu is not also a right-click, because the native
 -- command runs before a menu observer and would cancel before the menu opened.
 local M = {}
@@ -23,6 +25,8 @@ local WARN_DEFAULT = 60
 local EXPIRING = 15
 local MIN_ALERT_DURATION = 60
 local WARN_FRACTION = 0.25
+-- NcuEffect.remaining_ticks. Same clock ncu.presentation divides into centiseconds.
+local TICKS_PER_SECOND = 10000000
 local LOW_HEALTH, LOW_NANO = 0.30, 0.20
 local DEBUFF_ALERT_MS = 4000
 local INSPECT_HINT = "Shift-click: full description"
@@ -203,8 +207,43 @@ local function alerts(state, now)
 	return list
 end
 
--- NcuEffect -> the shape split_you / the tooltip expect. `seconds` is the native
--- remaining sample. Duration and delays on NcuEffect are centiseconds.
+-- Whole seconds, rounded up. The bar must not count down from this: the next
+-- sample still reports that same second and the fill jumps back up.
+function M.remaining_seconds(entry)
+	if entry.permanent then
+		return 0
+	end
+	local ticks = entry.remaining_ticks
+	if type(ticks) == "number" then
+		return math.max(0, ticks / TICKS_PER_SECOND)
+	end
+	return entry.seconds or 0
+end
+
+-- A later sample can only raise the bar when the buff was actually refreshed.
+-- Anything smaller is the countdown, or the ceiled second catching up to it.
+function M.settle(previous, sampled_at, now, incoming)
+	if previous == nil or incoming.permanent or previous.permanent then
+		return incoming
+	end
+	local token = previous.token or previous.reference or 0
+	if token == 0 or token ~= (incoming.token or incoming.reference or 0) then
+		return incoming
+	end
+	local projected = left(previous, sampled_at, now)
+	local sampled = incoming.remaining or 0
+	if sampled <= projected then
+		return incoming
+	end
+	local refreshed = sampled > (previous.remaining or 0) + 0.05 or sampled > projected + 1
+	if not refreshed then
+		incoming.remaining = projected
+	end
+	return incoming
+end
+
+-- NcuEffect -> the shape split_you / the tooltip expect.
+-- Duration and delays on NcuEffect are centiseconds.
 function M.adapt(entry)
 	local permanent = entry.permanent == true
 	local token = entry.token or 0
@@ -217,7 +256,7 @@ function M.adapt(entry)
 		hostile = entry.hostile == true,
 		hidden = entry.hidden == true,
 		permanent = permanent,
-		remaining = permanent and 0 or (entry.seconds or 0),
+		remaining = permanent and 0 or M.remaining_seconds(entry),
 		duration = (entry.total_time or 0) / 100,
 		description = entry.description or "",
 		modifiers = entry.modifiers or "",
@@ -678,11 +717,23 @@ function M.note_sample(view, now)
 	if view.entries == view.noted then
 		return
 	end
+	local previous, sampled_at = {}, view.sample_at
+	for _, effect in ipairs(view.you_effects or {}) do
+		local token = effect.token or effect.reference or 0
+		if token ~= 0 then
+			previous[token] = effect
+		end
+	end
 	view.noted = view.entries
 	view.sample_at = now
 	view.you_effects = {}
 	for _, entry in ipairs(view.entries or {}) do
-		view.you_effects[#view.you_effects + 1] = M.adapt(entry)
+		local effect = M.adapt(entry)
+		local prior = previous[effect.token or 0]
+		if prior then
+			effect = M.settle(prior, sampled_at, now, effect)
+		end
+		view.you_effects[#view.you_effects + 1] = effect
 	end
 	-- The view is created with an empty entries table. That one is not a sample.
 	-- The first ncu_apply establishes which debuffs are already on you.
