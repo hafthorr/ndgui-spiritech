@@ -1,5 +1,8 @@
 <Package id="notum.ndgui-target-panels" name="Notum Dovvetech Target Panels">
   <Requires package="notum.ndgui-lib" />
   <Provides role="prk.target-panels" />
+  <Options category="combat" section="targeting">
+    <Toggle key="show-targets-target" label="Show target's target" scope="character" default="true" hint="Names who your selection is fighting. Click the name to select them." />
+  </Options>
   <Script src="main.lua" />
 </Package>

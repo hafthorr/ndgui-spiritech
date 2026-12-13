@@ -12,6 +12,7 @@
       <View name="body" view_layout="vertical" layout_borders="Rect(6,4,7,5)">
         <View name="row_name" view_layout="horizontal">
           <TextView name="name" value="" color="C5D7E6" v_alignment="center" size_to_text="false" />
+          <TextView name="tot_name" value="" color="C5D7E6" text_alignment="right" v_alignment="center" size_to_text="false" visible="false" interactive="true" />
           <TextView name="level" value="" color="7F9BB0" text_alignment="right" v_alignment="center" size_to_text="false" />
         </View>
         <View name="hp" view_layout="stacked" layout_borders="Rect(0,2,0,0)">
@@ -27,7 +28,7 @@
         </View>
         <View name="row_info" view_layout="horizontal" layout_borders="Rect(0,2,0,0)">
           <TextView name="info" value="" color="7F9BB0" v_alignment="center" size_to_text="false" />
-          <TextView name="tot" value="" color="C5D7E6" text_alignment="right" v_alignment="center" size_to_text="false" visible="false" />
+          <TextView name="tot" value="" color="C5D7E6" text_alignment="right" v_alignment="center" size_to_text="false" visible="false" interactive="true" />
           <TextView name="distance" value="" color="C5D7E6" text_alignment="right" v_alignment="center" size_to_text="false" />
           <View name="reach" v_alignment="center" layout_borders="Rect(4,0,0,0)" />
         </View>
