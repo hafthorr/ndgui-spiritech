@@ -9,6 +9,13 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.4.10
+
+- **NCU:** The Buff Watch bar on a short nano now drains through the second. Previously, each sample was the remaining time rounded up, so the fill jumped back to that whole second. This is now fixed.
+- **Planet Map:** Double-click zoom on the planet map now keeps the window open and holds the spot under the cursor. Previously, that gesture disabled the planet map until restart. This is now fixed.
+- **Nano Programs:** Each school tab now keeps its own name, so Nano Programs stays loaded. Previously, every school button carried a second label and the package unloaded at startup. This is now fixed.
+- **Target panels:** The target frame now names who your selection is fighting, on the info row and on the name row in Compact. `» You` is orange. Click the name to select them. Options, Combat, Targeting, Show target's target. Previously, that line was a guess from the combat log and it faded after 8 seconds. This is now fixed.
+
 ## 0.4.9
 
 - **Shortcut bars:** Shortcut bars stay on the ndGUI plates, and a cooldown draws across the icon. Previously, a slot with no badge text crashed the package and the stock bars came back. This is now fixed.
