@@ -979,6 +979,21 @@ do
     for _, cb in ipairs(H.subs) do cb({}, { x = 100, z = 0, playfield = 1 }, {}, {}) end
     env.planet_map_update(1, 3)
     check((texts.ndplanet_mission or ""):find("2.0 km", 1, true), "mission distance after walking (" .. tostring(texts.ndplanet_mission) .. ")")
+    check(type(env.planet_map_zoom) == "function", "planet map exports planet_map_zoom")
+    P.map_left, P.map_top, P.map_width, P.map_height = 100, 50, 1000, 800
+    local pans, chosen_record = {}, nil
+    map_surface.pan = function(px, py) pans[#pans + 1] = { px, py } end
+    env.game.planet_map.record = function(index)
+      chosen_record = index
+      P.map_left, P.map_top, P.map_width, P.map_height = 200, 100, 2000, 1600
+    end
+    calls = { pcall(env.planet_map_zoom, 1, 150, 80) }
+    check(calls[1], "planet_map_zoom runs" .. (calls[1] and "" or (": " .. tostring(calls[2]))))
+    check(chosen_record == 1, "planet_map_zoom steps the atlas record (" .. tostring(chosen_record) .. ")")
+    local pan = pans[#pans]
+    check(pan and math.abs(pan[1] - 150) < 0.001 and math.abs(pan[2] - 80) < 0.001,
+      "planet_map_zoom holds the cursor point (" .. (pan and (pan[1] .. "," .. pan[2]) or "none") .. ")")
+    check((texts.ndplanet_zoom or "") == "2/3", "zoom readout follows the gesture (" .. tostring(texts.ndplanet_zoom) .. ")")
     calls = { pcall(env.planet_map_context, 10, 10, 0) }
     check(calls[1], "planet_map_context runs" .. (calls[1] and "" or (": " .. tostring(calls[2]))))
     for k in pairs(env.PlanetSpriteRejected) do env.PlanetSpriteRejected[k] = nil end
