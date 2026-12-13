@@ -382,6 +382,73 @@ def fork(src, role, title):
                 'ui.require("notum.ndgui-lib/ncu_strip")',
                 1,
             )
+            # Heal and mezz pets carry a nano pool. Attack pets leave max_nano nil, so the
+            # thin bar stays hidden. Same track the unit frames use, under the health bar.
+            row_path = os.path.join(ddir, "row.xml")
+            row_xml = open(row_path, encoding="utf-8").read()
+            row_xml = must(
+                row_xml,
+                '    <View name="pet_line" view_layout="horizontal" min_size="Point(-1,23)" max_size="Point(-1,23)">\n'
+                '      <HLayoutSpacer min_size="Point(4,0)" />\n'
+                '      <PowerBar name="pet_bar" view_layout="stacked" bg_gfx="GFX_GUI_HOR_BAR_EMPTY" full_gfx="GFX_GUI_HOR_BAR_RED" min_size="Point(179,23)" max_size="Point(179,23)" v_alignment="center">\n'
+                '        <TextView name="pet_name" font_size="12" color="808080" h_alignment="center" v_alignment="center" />\n'
+                '      </PowerBar>\n'
+                '      <HLayoutSpacer min_size="Point(4,0)" />\n'
+                '      <Button name="pet_primary" label="Attack" font_size="12" min_size="Point(59,23)" max_size="Point(59,23)" />\n'
+                '      <Button name="pet_follow" label="Follow" font_size="12" min_size="Point(59,23)" max_size="Point(59,23)" layout_borders="Rect(2,0,0,0)" tooltip="Commands the pet to stop its current action, and follow you" />\n'
+                '      <Button name="pet_wait" label="Wait" font_size="12" min_size="Point(51,23)" max_size="Point(51,23)" layout_borders="Rect(2,0,0,0)" tooltip="Commands the pet to stop its current action, and wait for a new command" />\n',
+                '    <View name="pet_line" view_layout="horizontal" min_size="Point(-1,23)">\n'
+                '      <HLayoutSpacer min_size="Point(4,0)" />\n'
+                '      <View name="pet_vitals" view_layout="vertical" v_alignment="top" min_size="Point(179,23)" max_size="Point(179,-1)">\n'
+                '        <PowerBar name="pet_bar" view_layout="stacked" bg_gfx="GFX_GUI_HOR_BAR_EMPTY" full_gfx="GFX_GUI_HOR_BAR_RED" min_size="Point(179,23)" max_size="Point(179,23)">\n'
+                '          <TextView name="pet_name" font_size="12" color="808080" h_alignment="center" v_alignment="center" />\n'
+                '        </PowerBar>\n'
+                '        <View name="pet_nano" view_layout="stacked" visible="false" min_size="Point(179,4)" max_size="Point(179,4)" layout_borders="Rect(0,1,0,0)">\n'
+                '          <BitmapView name="pet_nano_track" interactive="false" image="library://notum.ndgui-lib/bars/track_thin.png" min_size="Point(179,4)" max_size="Point(179,4)" />\n'
+                '          <BitmapView name="pet_nano_fill" interactive="false" image="library://notum.ndgui-lib/bars/np_h.png" h_alignment="left" min_size="Point(0,4)" max_size="Point(0,4)" />\n'
+                '        </View>\n'
+                '      </View>\n'
+                '      <HLayoutSpacer min_size="Point(4,0)" />\n'
+                '      <Button name="pet_primary" label="Attack" font_size="12" min_size="Point(59,23)" max_size="Point(59,23)" v_alignment="top" />\n'
+                '      <Button name="pet_follow" label="Follow" font_size="12" min_size="Point(59,23)" max_size="Point(59,23)" layout_borders="Rect(2,0,0,0)" tooltip="Commands the pet to stop its current action, and follow you" v_alignment="top" />\n'
+                '      <Button name="pet_wait" label="Wait" font_size="12" min_size="Point(51,23)" max_size="Point(51,23)" layout_borders="Rect(2,0,0,0)" tooltip="Commands the pet to stop its current action, and wait for a new command" v_alignment="top" />\n',
+                "Pets/row.xml",
+            )
+            open(row_path, "w", encoding="utf-8", newline="\n").write(row_xml)
+            code = must(
+                code,
+                '    for _, name in ipairs({ "pet_bar", "pet_name", "pet_primary", "pet_follow", "pet_wait", "pet_ncu_strip" }) do\n',
+                '    for _, name in ipairs({ "pet_bar", "pet_name", "pet_nano", "pet_nano_fill", "pet_primary", "pet_follow", "pet_wait", "pet_ncu_strip" }) do\n',
+                "Pets/main.lua",
+            )
+            code = must(
+                code,
+                '        ui.actions.bind(row.pet_bar, target, "left", "press")\n'
+                '        ui.actions.bind(row.pet_name, target, "left", "press")\n',
+                '        ui.actions.bind(row.pet_bar, target, "left", "press")\n'
+                '        ui.actions.bind(row.pet_name, target, "left", "press")\n'
+                '        ui.actions.bind(row.pet_nano, target, "left", "press")\n',
+                "Pets/main.lua",
+            )
+            code = must(
+                code,
+                '    ui.progress(row.pet_bar, character.present and Vitals.fraction(character.health, character.max_health) or 0)\n'
+                '    ui.text(row.pet_primary, pet.healer and "Heal" or "Attack")\n',
+                '    ui.progress(row.pet_bar, character.present and Vitals.fraction(character.health, character.max_health) or 0)\n'
+                '    local nano, max_nano = character.nano, character.max_nano\n'
+                '    local show_nano = character.present and nano ~= nil and max_nano ~= nil and max_nano > 0\n'
+                '    ui.visible(row.pet_nano, show_nano)\n'
+                '    if show_nano then\n'
+                '        local pixels = math.floor(179 * math.max(0, math.min(1, nano / max_nano)) + 0.5)\n'
+                '        ui.visible(row.pet_nano_fill, pixels > 0)\n'
+                '        if pixels > 0 then\n'
+                '            ui.size(row.pet_nano_fill, pixels, 4)\n'
+                '        end\n'
+                '        Vitals.tooltip(row.pet_nano, "Nano", nano, max_nano, true)\n'
+                '    end\n'
+                '    ui.text(row.pet_primary, pet.healer and "Heal" or "Attack")\n',
+                "Pets/main.lua",
+            )
             # Show buttons hides the Button only; the chrome wrap would stay as an empty frame.
             old_buttons = "    row.buttons = { row.pet_primary, row.pet_follow, row.pet_wait }\n"
             new_buttons = (
