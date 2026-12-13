@@ -401,26 +401,28 @@ local function refresh_buttons()
 	ui.menu.checked(frame.icon, 4, buttons)
 end
 
-local function change_zoom(step)
+local function change_zoom(step, at_x, at_y)
 	local chosen = math.max(0, math.min(records - 1, zoom + step))
 	if records == 0 or chosen == zoom then
 		return
 	end
-	-- Keep the point at the centre of the view in place across detail records.
+	-- Hold one content point still across detail records. A zoom gesture passes the
+	-- point under the cursor. A button holds the character when they are on screen.
+	local x, y = num(view.read("x")), num(view.read("y"))
 	local w, h = num(view.read("width")), num(view.read("height"))
-	local has_me = point("character") ~= 0
-	local old_cx, old_cy = point("character_x"), point("character_y")
-	local centre_x, centre_y = num(view.read("x")) + w / 2, num(view.read("y")) + h / 2
+	local held_x, held_y = at_x or x + w / 2, at_y or y + h / 2
+	if not at_x and point("character") ~= 0 then
+		local character_x, character_y = point("character_x"), point("character_y")
+		if character_x >= x and character_x <= x + w and character_y >= y and character_y <= y + h then
+			held_x, held_y = character_x, character_y
+		end
+	end
+	local across = (held_x - point("map_left")) / point("map_width")
+	local down = (held_y - point("map_top")) / point("map_height")
 	zoom = chosen
 	game.planet_map.record(zoom)
-	if has_me and point("character") ~= 0 and old_cx ~= 0 then
-		-- Re-project the old centre through the character's position in both records.
-		local ratio = (point("character_x") ~= 0 and old_cx ~= 0) and point("character_x") / old_cx or 1
-		local ratio_y = (point("character_y") ~= 0 and old_cy ~= 0) and point("character_y") / old_cy or ratio
-		view.pan(centre_x * ratio - w / 2, centre_y * ratio_y - h / 2)
-	else
-		view.pan(num(view.read("x")), num(view.read("y")))
-	end
+	view.pan(point("map_left") + across * point("map_width") - (held_x - x),
+		point("map_top") + down * point("map_height") - (held_y - y))
 	anchor = nil
 	if settings.follow then
 		planet_map_centre("character")
@@ -428,6 +430,10 @@ local function change_zoom(step)
 	refresh_buttons()
 	refresh_status()
 	publish(true)
+end
+
+function planet_map_zoom(step, x, y)
+	change_zoom(step, x, y)
 end
 
 ui.on_click(zoom_in, function() change_zoom(1) end)

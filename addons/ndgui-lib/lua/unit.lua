@@ -1,8 +1,9 @@
 -- ndGUI unit frame, shared by the target panels and the team window.
 -- A frame shows: accent stripe, portrait (profession icon for players, level otherwise), name + level,
 -- HP bar with exact numbers and a pale "ghost" of damage just taken that drains away, a pulse under
--- 25% HP, nano bar when known, an info row (profession / org or side, distance, reach dot), floating
--- combat numbers from game.combat, and optionally who this unit is attacking ("» You").
+-- 25% HP, nano bar when known, an info row (profession / org or side, distance, reach dot), and
+-- floating combat numbers from game.combat. A frame can also name who this unit is
+-- fighting: on the info row, or on the name row in compact. The target panels set that.
 --
 -- One VM owns one ticker: every frame in the VM animates from it. Packages that also animate something
 -- else hand that to M.set_extra_tick instead of calling ui.on_update themselves.
@@ -21,11 +22,10 @@ local LOW_HP = 0.25
 local MARQUEE_PAUSE_MS, MARQUEE_STEP_MS = 1500, 180 -- long names: rest at each end, then one letter a step
 local BRIGHT = 0.45 -- bar luminance above which its HP text turns black
 local FLOATERS, FLOAT_MS = 5, 1100
-local TOT_MS = 8000 -- how long "who it attacks" stays after the last observed attack
 local ACCENT_W, PORTRAIT_GAP, PAD_L, PAD_R = 3, 5, 6, 7 -- must match unit.xml borders
 local COLORS = {
 	damage = "#ff6b5b", critical = "#ffd84a", healing = "#6fe08a", miss = "#9aa8b4",
-	tot_self = "#ffa040", tot_other = "#c5d7e6", reach_on = "#6fd46f", reach_off = "#33424f",
+	reach_on = "#6fd46f", reach_off = "#33424f",
 }
 M.COLORS = COLORS
 
@@ -118,21 +118,6 @@ local function place_float(f, fl, t)
 	ui.opacity(fl.shadow, alpha)
 end
 
-local function tot_on(f, now)
-	return f.show_tot and not f.compact and f.tot_until ~= nil and now < f.tot_until
-end
-
-local function paint_tot(f, now)
-	local on = tot_on(f, now or ui.time())
-	ui.visible(f.v.tot, on)
-	local tot_w = on and f.tot_w or 0
-	ui.size(f.v.info, math.max(0, f.inner - f.distance_w - f.reach_w - 4 - tot_w), f.info_h)
-	if on then
-		ui.text(f.v.tot, "» " .. (f.tot_self and "You" or f.tot_name))
-		ui.text_color(f.v.tot, f.tot_self and COLORS.tot_self or COLORS.tot_other)
-	end
-end
-
 local function paint_bar(f)
 	local inner = f.inner or 1
 	local filled = math.floor(inner * f.fraction + 0.5)
@@ -181,14 +166,6 @@ local function tick(now)
 		if step_marquee(f, now) then
 			active = true
 		end
-		if f.tot_until then
-			if now >= f.tot_until then
-				f.tot_until = nil
-				paint_tot(f, now)
-			else
-				active = true
-			end
-		end
 	end
 	if extra and extra(now) then
 		active = true
@@ -223,17 +200,16 @@ local Frame = {}
 Frame.__index = Frame
 
 local NAMES = { "frame", "plate", "accent", "portrait", "portrait_back", "portrait_icon", "portrait_level",
-	"body", "row_name", "name", "level", "hp", "hp_track", "hp_ghost", "hp_fill", "hp_shadow", "hp_text",
+	"body", "row_name", "name", "tot_name", "level", "hp", "hp_track", "hp_ghost", "hp_fill", "hp_shadow", "hp_text",
 	"np", "np_track", "np_fill", "row_info", "info", "tot", "distance", "reach", "floats" }
 
--- options.target_of_target: show who this unit attacks (target panels).
-function M.new(parent, options)
+function M.new(parent)
 	local view = ui.load(XML)
 	ui.add(parent, view)
 	local f = setmetatable({
 		view = view, v = {}, floats = {}, next_float = 1, lane = 0,
 		fraction = 0, ghost = 0, hold_until = 0, low = false, visible = false,
-		k = 1, compact = false, show_tot = options and options.target_of_target or false,
+		k = 1, compact = false,
 	}, Frame)
 	for _, name in ipairs(NAMES) do
 		f.v[name] = ui.find(view, name)
@@ -283,19 +259,20 @@ function Frame:layout(width, k, compact)
 	ui.size(v.np, inner, np_h)
 	ui.size(v.np_track, inner, np_h)
 	ui.visible(v.row_info, not compact)
-	self.distance_w, self.reach_w, self.tot_w = math.floor(48 * k), math.floor(6 * k), math.floor(96 * k)
+	self.distance_w, self.reach_w = math.floor(48 * k), math.floor(6 * k)
 	ui.size(v.row_info, inner, info_h)
-	ui.size(v.tot, self.tot_w, info_h)
+	ui.size(v.info, math.max(0, inner - self.distance_w - self.reach_w - 4), info_h)
 	ui.size(v.distance, self.distance_w, info_h)
 	ui.size(v.reach, self.reach_w, self.reach_w)
-	for _, name in ipairs({ "info", "tot", "distance" }) do
+	for _, name in ipairs({ "info", "distance" }) do
 		ui.font_size(v[name], math.floor(10.5 * k))
 	end
 	self.inner, self.hp_h, self.np_h, self.name_h, self.info_h, self.portrait_h = inner, hp_h, np_h, name_h, info_h, portrait
+	self.level_w = level_w
 	self.name_w = inner - level_w
-	paint_tot(self)
 	paint_bar(self)
 	self:fit_name()
+	self:paint_fighting()
 end
 
 -- Show the whole name, or start it scrolling when it is wider than its box.
@@ -318,13 +295,86 @@ function Frame:fit_name()
 	M.wake()
 end
 
+local function text_px(view, fallback)
+	local w = ui.text_width and ui.text_width(view)
+	if type(w) == "number" and w > 0 then
+		return math.ceil(w)
+	end
+	return fallback or 0
+end
+
+-- Who this unit is fighting. label nil clears it. Full frames use the info row; compact uses the name row.
+-- The chip is as wide as the text, and never takes the last slice of the row.
+function Frame:set_fighting(label, color, tip)
+	self.fight_label = (label and label ~= "") and label or nil
+	self.fight_color = color
+	self.fight_tip = tip
+	self:paint_fighting()
+end
+
+function Frame:fighting_views()
+	if not self.fight_label then
+		return nil, nil
+	end
+	return self.v.tot, self.v.tot_name
+end
+
+function Frame:paint_fighting()
+	local v = self.v
+	if not v.tot then
+		return
+	end
+	local label = self.visible and self.fight_label or nil
+	local on = label ~= nil
+	local k = self.k or 1
+	ui.font_size(v.tot, math.floor(10.5 * k))
+	ui.font_size(v.tot_name, math.floor(11 * k))
+	if on then
+		ui.text(v.tot, label)
+		ui.text(v.tot_name, label)
+		ui.text_color(v.tot, self.fight_color or "#c5d7e6")
+		ui.text_color(v.tot_name, self.fight_color or "#c5d7e6")
+		if self.fight_tip then
+			ui.tooltip(v.tot, self.fight_tip)
+			ui.tooltip(v.tot_name, self.fight_tip)
+		end
+	end
+	local inner = self.inner or 0
+	local reserve = math.floor(48 * k)
+	local tot_w, name_w = 0, 0
+	if on and not self.compact then
+		local limit = inner - (self.distance_w or 0) - (self.reach_w or 0) - 4 - reserve
+		tot_w = math.max(0, math.min(text_px(v.tot, #label * 7), limit))
+	end
+	if on and self.compact then
+		local limit = inner - (self.level_w or 0) - reserve
+		name_w = math.max(0, math.min(text_px(v.tot_name, #label * 7), limit))
+	end
+	ui.visible(v.tot, tot_w > 0)
+	ui.visible(v.tot_name, name_w > 0)
+	ui.size(v.tot, tot_w, self.info_h or 1)
+	ui.size(v.tot_name, name_w, self.name_h or 1)
+	local next_name = math.max(0, inner - (self.level_w or 0) - name_w)
+	ui.size(v.name, next_name, self.name_h or 1)
+	local info_w = math.max(0, inner - (self.distance_w or 0) - (self.reach_w or 0) - 4 - tot_w)
+	if self.info_h then
+		ui.size(v.info, info_w, self.info_h)
+	end
+	if self.name_w ~= next_name then
+		self.name_w = next_name
+		self:fit_name()
+	end
+end
+
 function Frame:hide()
 	ui.visible(self.v.frame, false)
 	self.visible = false
 	self.marquee = nil
 	self.fraction, self.ghost, self.low = 0, 0, false
 	self.char_name, self.char_id, self.is_self = nil, nil, nil
-	self.tot_until = nil
+	self.fight_label = nil
+	ui.visible(self.v.tot, false)
+	ui.visible(self.v.tot_name, false)
 	for _, fl in ipairs(self.floats) do
 		fl.born = nil
 		ui.visible(fl.box, false)
@@ -346,8 +396,8 @@ function Frame:show(s)
 	end
 	local v, c, now = self.v, s.character, ui.time()
 	if self.char_name ~= s.name then
-		-- a different unit: no ghost, numbers or attack line carried over
-		self.ghost, self.tot_until = 0, nil
+		-- a different unit: no ghost or numbers carried over
+		self.ghost = 0
 		self.fraction = s.fraction or 0
 	end
 	ui.visible(v.frame, true)
@@ -441,8 +491,8 @@ function Frame:show(s)
 			ui.fill_color(v.reach, s.in_reach and COLORS.reach_on or COLORS.reach_off)
 			ui.tooltip(v.reach, s.in_reach and "In weapon reach" or "Out of weapon reach")
 		end
-		paint_tot(self, now)
 	end
+	self:paint_fighting()
 end
 
 -- A floating number rising over the right end of the HP bar.
@@ -462,12 +512,6 @@ function Frame:float(text, color, big)
 	ui.font_size(fl.shadow, size)
 	ui.visible(fl.box, true)
 	place_float(self, fl, 0)
-	M.wake()
-end
-
-function Frame:attacking(name, is_self)
-	self.tot_name, self.tot_self, self.tot_until = name, is_self, ui.time() + TOT_MS
-	paint_tot(self)
 	M.wake()
 end
 
@@ -510,11 +554,6 @@ local function observe(events)
 					f:float("miss", COLORS.miss)
 				end
 			end
-			if f.show_tot and (e.kind == "attack_started" or e.kind == "damage" or e.kind == "miss")
-				and matches(f, e.source, e.source_name, e.source_is_self)
-				and (e.target_is_self or (e.target_name or "") ~= "") then
-				f:attacking(e.target_name, e.target_is_self)
-			end
 		end
 	end
 end
@@ -526,7 +565,7 @@ function M.watch_combat()
 		return
 	end
 	watching = true
-	pcall(game.combat.subscribe, "damage,healing,miss,attack_started", function(_, events)
+	pcall(game.combat.subscribe, "damage,healing,miss", function(_, events)
 		if type(events) == "table" then
 			observe(events)
 		end

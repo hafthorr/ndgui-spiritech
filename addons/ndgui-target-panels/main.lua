@@ -5,7 +5,8 @@ ui.require("notum.ndgui-lib/grid") -- ndGUI: snap to grid while moving/resizing 
 -- nano bar when known, and an info row (profession / org or side, distance, weapon reach).
 -- The native slot only carries name, colours and fractions; the rest comes from game.character
 -- ("target", "fight", "self"), matched to a slot by name. Double-click a panel: Lock / Size / Compact.
--- The frame itself (ghost, pulse, floating combat numbers, "» You") is ndgui-lib's unit.lua.
+-- The frame itself (ghost, pulse, floating combat numbers) is ndgui-lib's unit.lua.
+-- Who the selection is fighting is drawn on that frame, from the client's targetsTarget.
 local D = ui.require("notum.ndgui-lib/dovvetech")
 local Unit = ui.require("notum.ndgui-lib/unit")
 local root = ui.load("panel.xml")
@@ -66,6 +67,83 @@ local function apply_all()
 	apply_slot(frames[2], last_lower)
 end
 
+-- One name per panel: who the selection is fighting. It is drawn on that frame, not under it.
+local TOT_SELF, TOT_OTHER = "#ffa040", "#c5d7e6"
+local targets_target_shown
+local tot_bound, tot_frame
+
+local function targets_target_enabled()
+	if not (ui.settings and ui.settings.toggle) then
+		return true
+	end
+	local ok, on = pcall(ui.settings.toggle, "show-targets-target")
+	return ok and on == true
+end
+
+local function targets_target_name()
+	local shown = targets_target_shown
+	if type(shown) ~= "table" then
+		return ""
+	end
+	return shown.name or ""
+end
+
+local function slot_name(slot)
+	return (slot and slot.name) or ""
+end
+
+-- The filled frame whose name is not the fight target. Both filled and neither is that name: the upper slot.
+local function frame_for(name)
+	local upper, lower = slot_name(last_upper), slot_name(last_lower)
+	if upper ~= "" and upper ~= name then
+		return frames[1]
+	end
+	if lower ~= "" and lower ~= name then
+		return frames[2]
+	end
+	if upper ~= "" then
+		return frames[1]
+	end
+	if lower ~= "" then
+		return frames[2]
+	end
+	return nil
+end
+
+local function bind_targets_target(frame)
+	if ui.in_combat() or not frame then
+		return
+	end
+	local ref = targets_target_shown and targets_target_shown.character
+	if tot_bound == ref and tot_frame == frame then
+		return
+	end
+	local info, compact = frame:fighting_views()
+	if info then
+		ui.bind(info, ref)
+		ui.action(info, "game.target_panels.select_targets_target", ref, "left")
+	end
+	if compact then
+		ui.bind(compact, ref)
+		ui.action(compact, "game.target_panels.select_targets_target", ref, "left")
+	end
+	tot_bound, tot_frame = ref, frame
+end
+
+local function apply_targets_target()
+	local name = targets_target_name()
+	local enabled = targets_target_enabled() and name ~= ""
+	local frame = enabled and frame_for(name) or nil
+	local mine = enabled and characters.self and characters.self.name == name
+	local label = enabled and ("» " .. (mine and "You" or name)) or nil
+	local color = mine and TOT_SELF or TOT_OTHER
+	local tip = enabled and (name .. "\nClick to select") or nil
+	for _, f in ipairs(frames) do
+		f:set_fighting(f == frame and label or nil, color, tip)
+	end
+	bind_targets_target(frame)
+end
+
 -- ---- options strip (double-click) ----------------------------------------------------
 local function refresh_edit()
 	ui.visible(edit, editing)
@@ -80,6 +158,7 @@ local function relayout()
 		f:layout(frame_width(), scale(), compact)
 	end
 	apply_all()
+	apply_targets_target()
 end
 
 local function load_settings()
@@ -106,8 +185,8 @@ placement = D.movable(root, {
 	end,
 })
 
-frames[1] = Unit.new(root, { target_of_target = true })
-frames[2] = Unit.new(root, { target_of_target = true })
+frames[1] = Unit.new(root)
+frames[2] = Unit.new(root)
 edit = ui.load("edit.xml")
 ui.add(root, edit)
 lock_button = ui.find(edit, "target_lock")
@@ -146,12 +225,24 @@ if game.character and game.character.subscribe then
 				Unit.set_self(characters.self)
 			end
 			apply_all()
+			apply_targets_target()
 		end)
 	end
 end
 
--- floating damage / healing numbers and "who it attacks"
+-- floating damage / healing numbers
 Unit.watch_combat()
+
+if ui.settings and ui.settings.on_change then
+	ui.settings.on_change(apply_targets_target)
+end
+
+ui.on_lockdown(function(locked)
+	if not locked then
+		local name = targets_target_name()
+		bind_targets_target((targets_target_enabled() and name ~= "") and frame_for(name) or nil)
+	end
+end)
 
 function target_panel_place(viewport_width, hostile)
 	local width = frame_width()
@@ -162,12 +253,15 @@ function target_panel_place(viewport_width, hostile)
 end
 
 local state_checked = false
-function target_panel_apply(upper_slot, lower_slot)
+-- viewport_width is the stock bar's measure; this panel keeps the width from Size.
+function target_panel_apply(upper_slot, lower_slot, viewport_width, targets_target)
 	last_upper, last_lower = upper_slot, lower_slot
+	targets_target_shown = type(targets_target) == "table" and targets_target or nil
 	if not state_checked then
 		state_checked = true
 		placement.reload()
 	end
 	ui.size(root, frame_width(), -1)
 	apply_all()
+	apply_targets_target()
 end

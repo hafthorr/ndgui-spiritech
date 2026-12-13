@@ -115,8 +115,13 @@ function M.new(addons_dir, core_dir, opts)
   ui.pixel_scale_x = function() return 1 end
   ui.pixel_scale_y = function() return 1 end
   for _, k in ipairs({ "align", "click_through", "fill_color", "font_size", "text_alignment", "on_click",
-    "visual_selected", "bind", "action", "icon", "content", "badge", "fade", "image", "caption", "corner", "center", "unready" }) do
+    "visual_selected", "bind", "icon", "content", "badge", "fade", "image", "caption", "corner", "center", "unready" }) do
     ui[k] = function(v, binding) assert(v, k .. " nil view"); H.calls[k] = (H.calls[k] or 0) + 1; if k == "bind" then v.bound = binding elseif k == "icon" or k == "content" or k == "corner" or k == "center" or k == "badge" or k == "unready" then v[k] = binding end end
+  end
+  ui.action = function(v, command, reference, button)
+    assert(v, "action nil view")
+    H.calls.action = (H.calls.action or 0) + 1
+    v.action_command, v.action_ref, v.action_button = command, reference, button
   end
   ui.borders = function(v, l, t, r, b) assert(v and l and t and r and b, "borders"); v.borders = { l, t, r, b } end
   ui.local_x = function(v) assert(v, "local_x nil"); return v.x or 0 end
@@ -153,7 +158,7 @@ function M.new(addons_dir, core_dir, opts)
       end
       return H.calls["menu." .. k] end end })
   ui.on_value_changed = function(v, cb) assert(v and type(cb) == "function") end
-  ui.on_lockdown = function(cb) assert(type(cb) == "function") end
+  ui.on_lockdown = function(cb) assert(type(cb) == "function"); H.lockdown = cb end
   ui.compass.graphic_width = function() return 512 end
   for _, k in ipairs({ "offset", "begin", "sprite", "finish" }) do
     ui.compass[k] = function(v) assert(v, "compass." .. k .. " nil"); H.calls["compass." .. k] = (H.calls["compass." .. k] or 0) + 1 end

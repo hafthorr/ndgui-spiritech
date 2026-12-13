@@ -86,6 +86,14 @@ def unbake(tag):
         return tag
     label, width = BAKED[m.group(1)]
     tag = re.sub(r'\s+gfxid_[a-z_]+="[^"]*"', "", tag)
+    # School tabs now carry their own label and use GFX_GUI_NANO_PROT as shared chrome.
+    # Appending the baked name would put a second label on the same button.
+    if re.search(r'\blabel="', tag):
+        if 'min_size="' not in tag and 'max_size="' not in tag:
+            close = "/>" if tag.endswith("/>") else ">"
+            body = tag[: -len(close)].rstrip()
+            tag = (f'{body} min_size="Point(-1,{BAKED_H})" max_size="Point(-1,{BAKED_H})" {close}')
+        return tag
     close = "/>" if tag.endswith("/>") else ">"
     body = tag[: -len(close)].rstrip()
     body = body.replace('layout_borders="Rect(8,0,0,0)"', 'layout_borders="Rect(4,0,0,0)"')

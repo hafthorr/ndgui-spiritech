@@ -374,17 +374,76 @@ do
     -- same name, different id: ignored now that ids proved to agree
     T.combat({ { kind = "damage", amount = 5, target = 78, target_name = "Scalecoil" } })
     check(T.find(f1, "float_2").visible ~= true, "another mob with the same name does not float here")
-    -- target attacks you -> "» You"
+    -- an attack is not who they are fighting; that name arrives on target_panel_apply
     T.combat({ { kind = "attack_started", source = 77, source_name = "Scalecoil", target_is_self = true, target_name = "Ninnai" } })
-    check(T.find(f1, "tot").visible == true and T.find(f1, "tot").text == "» You" and T.find(f1, "tot").color == "#ffa040", "target-of-target: » You")
+    check(T.find(f1, "tot").visible == false and T.find(f1, "tot_name").visible == false, "an attack does not invent who they are fighting")
     local tick = T.updates[#T.updates]
     tick(T.now + 500)
     local b = T.find(f1, "float_1").borders
     check(b and b[2] < 4 + math.floor(18 * 1.2) + 2, "float rises")
     tick(T.now + 1200)
     check(T.find(f1, "float_1").visible == false, "float gone after its life")
-    tick(T.now + 9000)
-    check(T.find(f1, "tot").visible == false, "» You fades after 8 s without attacks")
+  end
+end
+
+-- Target's target: the client's 4th argument, drawn on the selection's frame.
+do
+  local settings = { ["show-targets-target"] = true }
+  local T = Mock.new(addons, core, { width = W, height = Hh, settings = settings })
+  T.env.ui.settings.declare(io.open(addons .. "/ndgui-target-panels/package.xml"):read("a"))
+  local ok, err = pcall(T.load_package, "ndgui-target-panels")
+  check(ok, "target panels load with the targeting option" .. (ok and "" or (": " .. tostring(err))))
+  if ok then
+    local slot = { name = "Surf Lizard", has_bar = true, fraction = 0.4, bar_color = 0xd24b4b, name_color = 0xffffff }
+    local you = { name = "Ninnai", has_bar = true, fraction = 0.9, bar_color = 0xe0d040, name_color = 0xffffff }
+    local empty = { name = "" }
+    local f1, f2 = T.root.kids[1], T.root.kids[2]
+    local tot, name_chip = T.find(f1, "tot"), T.find(f1, "tot_name")
+    check(tot.visible == false and name_chip.visible == false, "target's target starts hidden")
+    T.env.target_panel_apply(slot, empty, W, { name = "Ninnai", character = 1 })
+    check(tot.visible == true and tot.text == "» Ninnai" and tot.color == "#c5d7e6" and tot.bound == 1,
+      "before self is known, your name is just a name on the info row")
+    check(T.find(f2, "tot").visible == false, "the empty slot has no chip")
+    T.subs[3]({}, { name = "Ninnai", is_self = true })
+    check(tot.text == "» You" and tot.color == "#ffa040" and tot.tooltip == "Ninnai\nClick to select" and tot.bound == 1,
+      "your own name reads » You in orange")
+    T.env.target_panel_apply(slot, empty, W, { name = "Bob", character = 8 })
+    check(tot.visible == true and tot.text == "» Bob" and tot.color == "#c5d7e6", "the info row names Bob")
+    check(tot.bound == 8 and tot.action_command == "game.target_panels.select_targets_target"
+      and tot.action_ref == 8 and tot.action_button == "left", "left click on the info row selects Bob")
+    check(name_chip.bound == 8 and name_chip.action_ref == 8, "the compact name is bound to the same character")
+    check(tot.font == math.floor(10.5 * 1.2) and tot.w == #tot.text * 7 and tot.w < 120, "the chip is as wide as the text")
+    check(tot.tooltip == "Bob\nClick to select", "tooltip is the full name and click to select")
+    T.subs[1]({}, { name = "Surf Lizard", is_npc = true, level = 12, health = 400, max_health = 1000 })
+    check(T.find(f1, "info").text == "NPC" and tot.text == "» Bob", "the profession line stays beside the chip")
+    T.env.target_panel_apply(empty, you, W, { name = "Bob", character = 8 })
+    check(T.find(f1, "tot").visible == false and T.find(f2, "tot").visible == true and T.find(f2, "tot").text == "» Bob",
+      "a lone lower slot carries the chip")
+    T.env.target_panel_apply(you, slot, W, { name = "Ninnai", character = 1 })
+    check(T.find(f1, "tot").visible == false and T.find(f2, "tot").text == "» You" and T.find(f2, "tot").color == "#ffa040",
+      "the chip sits on the frame that is not the fight target")
+    T.env.target_panel_apply(slot, you, W, { name = "Bob", character = 8 })
+    check(T.find(f1, "tot").text == "» Bob" and T.find(f2, "tot").visible == false, "two other names: the upper frame")
+    T.env.target_panel_apply(slot, empty, W, { name = "" })
+    check(tot.visible == false and name_chip.visible == false, "an empty name hides the chip")
+    T.env.target_panel_apply(slot, empty, W)
+    check(tot.visible == false, "a missing 4th argument is not a target")
+    T.env.target_panel_apply(slot, empty, W, { name = "Bob", character = 8 })
+    T.find(T.root, "target_compact").on_click()
+    check(T.find(f1, "row_info").visible == false and tot.visible == false and name_chip.visible == true
+      and name_chip.text == "» Bob" and name_chip.w == #name_chip.text * 7, "compact puts the name on the name row")
+    T.env.ui.in_combat = function() return true end
+    T.env.target_panel_apply(slot, empty, W, { name = "Alice", character = 9 })
+    check(name_chip.text == "» Alice" and name_chip.bound == 8, "combat updates the name and leaves the bind")
+    T.env.ui.in_combat = function() return false end
+    T.lockdown(false)
+    check(name_chip.bound == 9 and name_chip.action_ref == 9 and tot.bound == 9, "leaving combat binds the name shown during combat")
+    settings["show-targets-target"] = false
+    T.settings_changed()
+    check(tot.visible == false and name_chip.visible == false, "the option off hides the chip")
+    settings["show-targets-target"] = true
+    T.settings_changed()
+    check(name_chip.visible == true and name_chip.text == "» Alice" and tot.visible == false, "the option on shows it on the name row")
   end
 end
 
@@ -979,6 +1038,21 @@ do
     for _, cb in ipairs(H.subs) do cb({}, { x = 100, z = 0, playfield = 1 }, {}, {}) end
     env.planet_map_update(1, 3)
     check((texts.ndplanet_mission or ""):find("2.0 km", 1, true), "mission distance after walking (" .. tostring(texts.ndplanet_mission) .. ")")
+    check(type(env.planet_map_zoom) == "function", "planet map exports planet_map_zoom")
+    P.map_left, P.map_top, P.map_width, P.map_height = 100, 50, 1000, 800
+    local pans, chosen_record = {}, nil
+    map_surface.pan = function(px, py) pans[#pans + 1] = { px, py } end
+    env.game.planet_map.record = function(index)
+      chosen_record = index
+      P.map_left, P.map_top, P.map_width, P.map_height = 200, 100, 2000, 1600
+    end
+    calls = { pcall(env.planet_map_zoom, 1, 150, 80) }
+    check(calls[1], "planet_map_zoom runs" .. (calls[1] and "" or (": " .. tostring(calls[2]))))
+    check(chosen_record == 1, "planet_map_zoom steps the atlas record (" .. tostring(chosen_record) .. ")")
+    local pan = pans[#pans]
+    check(pan and math.abs(pan[1] - 150) < 0.001 and math.abs(pan[2] - 80) < 0.001,
+      "planet_map_zoom holds the cursor point (" .. (pan and (pan[1] .. "," .. pan[2]) or "none") .. ")")
+    check((texts.ndplanet_zoom or "") == "2/3", "zoom readout follows the gesture (" .. tostring(texts.ndplanet_zoom) .. ")")
     calls = { pcall(env.planet_map_context, 10, 10, 0) }
     check(calls[1], "planet_map_context runs" .. (calls[1] and "" or (": " .. tostring(calls[2]))))
     for k in pairs(env.PlanetSpriteRejected) do env.PlanetSpriteRejected[k] = nil end
@@ -1619,6 +1693,34 @@ do
   check(rows[1] and rows[1].effect.name == "Snake Venom" and rows[2] and rows[2].effect.name == "Minor Wilderness Protection"
     and #icons == 1 and icons[1].effect.name == "Cyclic Coat of Barbs",
     "adapted NCU effects: debuff and warning are rows, the long buff is an icon")
+  local pulsed = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, remaining_ticks = 34000000, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  check(math.abs(pulsed.remaining - 3.4) < 1e-9 and math.abs(pulsed.duration - 4) < 1e-9,
+    "the bar samples remaining ticks, not the ceiled second")
+  local again = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, remaining_ticks = 30000000, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local held = NW.settle(pulsed, 1000, 1400, again)
+  check(math.abs(held.remaining - 3.0) < 1e-9, "a later tick sample keeps draining")
+  local ceiled = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local from_ceil = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local stuck = NW.settle(ceiled, 1000, 1400, from_ceil)
+  check(math.abs(stuck.remaining - 3.6) < 1e-9, "a resample of the same ceiled second does not lift the bar")
+  local recast = NW.adapt({
+    token = 3, name = "Short Hot", seconds = 4, remaining_ticks = 40000000, total_time = 400,
+    permanent = false, hostile = false, hidden = false, removable = true, effect_type = "Friendly",
+  })
+  local restarted = NW.settle(held, 1400, 1800, recast)
+  check(math.abs(restarted.remaining - 4) < 1e-9, "a recast is allowed to fill the bar again")
   check(NW.offers_cancel(long) and not NW.offers_cancel(debuff), "cancel is offered only for a removable buff")
   local actions = {}
   local raw_action = H.env.ui.action

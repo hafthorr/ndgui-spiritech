@@ -20,7 +20,7 @@ Near-black navy panels, steel-blue frames, a blue accent, square buttons. The cl
 - **Health / nano** bars by your character, numbers on a dark plate so they stay readable. **Double-click** one for its **Lock** (stays put) and **Flat** (horizontal, number inside) buttons. **XP / AXP** sit on the menubar (`XP  1,396 / 4,500`).
 - **Compass** top centre: an outlined dotted strip with N / E / S / W that reads on light and dark ground, a green waypoint marker pinned to the edge when it's behind you, and the distance (`312 m`, `1.2 km`).
 - **Target panels**: unit frames with profession portrait, level, exact HP (`941 / 941 (100%)`), a pale "damage just taken" ghost, low-HP pulse, nano, profession / side, distance and a reach dot. **Double-click** for **Lock**, **Size** (S / M / L) and **Compact**.
-- **Floating combat numbers** over target panels and team frames (damage, bigger yellow crits, healing, misses), and **who your target is attacking** (`» You` in orange).
+- **Floating combat numbers** over target panels and team frames (damage, bigger yellow crits, healing, misses). The target frame names who your selection is fighting (`» You` in orange, or `» Name`) on the info row, and on the name row in Compact. Click that name to select them. Options, Combat, Targeting, Show target's target.
 - **Nameplates**: clean names, a framed health bar in soft level colours (green, amber, red), corner ticks for selected (blue) / attacking (red), both when your target is attacking.
 - **Docking column and minibar** (Options > Interface & HUD): right-click a window's title, move to the right-edge column, left-click to dock it.
 - Smooth bar fills everywhere (no segment blocks).
