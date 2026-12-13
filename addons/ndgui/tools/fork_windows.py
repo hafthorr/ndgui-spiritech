@@ -415,21 +415,10 @@ def fork(src, role, title):
                 "Pets/row.xml",
             )
             open(row_path, "w", encoding="utf-8", newline="\n").write(row_xml)
-            row_xml = open(row_path, encoding="utf-8").read()
-            row_xml = must(
-                row_xml,
-                '    <View name="pet_ncu_strip" view_layout="grid" min_columns="1" grid_columns="100" grid_spacing="1" h_alignment="left" layout_borders="Rect(4,2,0,1)" />\n',
-                '    <View name="pet_ncu_line" view_layout="horizontal" visible="false" layout_borders="Rect(4,2,4,1)">\n'
-                '      <TextView name="pet_ncu_label" value="" font_size="12" color="BBBBBB" v_alignment="center" min_size="Point(0,18)" max_size="Point(-1,18)" layout_borders="Rect(0,0,4,0)" />\n'
-                '      <View name="pet_ncu_strip" view_layout="grid" min_columns="1" grid_columns="100" grid_spacing="1" h_alignment="left" />\n'
-                '    </View>\n',
-                "Pets/row.xml",
-            )
-            open(row_path, "w", encoding="utf-8", newline="\n").write(row_xml)
             code = must(
                 code,
                 '    for _, name in ipairs({ "pet_bar", "pet_name", "pet_primary", "pet_follow", "pet_wait", "pet_ncu_strip" }) do\n',
-                '    for _, name in ipairs({ "pet_bar", "pet_name", "pet_nano", "pet_nano_fill", "pet_ncu_line", "pet_ncu_label", "pet_primary", "pet_follow", "pet_wait", "pet_ncu_strip" }) do\n',
+                '    for _, name in ipairs({ "pet_bar", "pet_name", "pet_nano", "pet_nano_fill", "pet_primary", "pet_follow", "pet_wait", "pet_ncu_strip" }) do\n',
                 "Pets/main.lua",
             )
             code = must(
@@ -458,118 +447,6 @@ def fork(src, role, title):
                 '        Vitals.tooltip(row.pet_nano, "Nano", nano, max_nano, true)\n'
                 '    end\n'
                 '    ui.text(row.pet_primary, pet.healer and "Heal" or "Attack")\n',
-                "Pets/main.lua",
-            )
-            # NCU (used/max) sits on the buff row. Used falls back to the visible buff costs.
-            # Max stays "?" until a currentncu/maxncu reading arrives; the tooltip shows the raw stats.
-            code = must(
-                code,
-                "local function fit(window)\n",
-                "local fit\n"
-                "local ncu_watch = {}\n"
-                "\n"
-                "local function stat_reading(stats, name)\n"
-                "    if type(stats) ~= \"table\" then return nil end\n"
-                "    local named = stats[name]\n"
-                "    if type(named) == \"table\" then return named.value end\n"
-                "    local id\n"
-                "    if ui.combat and ui.combat.stat then\n"
-                "        local ok, found = pcall(ui.combat.stat, name)\n"
-                "        if ok and tonumber(found) and tonumber(found) ~= 0 then id = tonumber(found) end\n"
-                "    end\n"
-                "    for key, stat in pairs(stats) do\n"
-                "        if type(stat) == \"table\" and (key == name or (id and (key == id or stat.id == id))) then\n"
-                "            return stat.value\n"
-                "        end\n"
-                "    end\n"
-                "end\n"
-                "\n"
-                "local function stat_dump(stats)\n"
-                "    if type(stats) ~= \"table\" then return \"none\" end\n"
-                "    local parts = {}\n"
-                "    for key, stat in pairs(stats) do\n"
-                "        if type(stat) == \"table\" then\n"
-                "            parts[#parts + 1] = tostring(stat.id or key) .. \"=\" .. tostring(stat.value)\n"
-                "        else\n"
-                "            parts[#parts + 1] = tostring(key) .. \"=\" .. tostring(stat)\n"
-                "        end\n"
-                "    end\n"
-                "    table.sort(parts)\n"
-                "    return #parts > 0 and table.concat(parts, \", \") or \"empty\"\n"
-                "end\n"
-                "\n"
-                "local function buff_ncu(subject)\n"
-                "    local total = 0\n"
-                "    for _, effect in ipairs(nanos[subject] or {}) do\n"
-                "        if not effect.hidden and not effect.hostile then\n"
-                "            total = total + (tonumber(effect.ncu_cost) or 0)\n"
-                "        end\n"
-                "    end\n"
-                "    return total\n"
-                "end\n"
-                "\n"
-                "local function ncu_label(subject)\n"
-                "    local entry = ncu_watch[subject]\n"
-                "    local used = entry and entry.current\n"
-                "    if used == nil then used = buff_ncu(subject) end\n"
-                "    local maximum = entry and entry.max\n"
-                "    local max_text = maximum ~= nil and tostring(maximum) or \"?\"\n"
-                "    return \"NCU (\" .. tostring(used) .. \"/\" .. max_text .. \")\", entry and entry.raw or \"no reading\"\n"
-                "end\n"
-                "\n"
-                "local function watch_ncu(reference)\n"
-                "    if not reference or ncu_watch[reference] or not (game.character and game.character.subscribe) then return end\n"
-                "    local entry = { raw = \"waiting\" }\n"
-                "    ncu_watch[reference] = entry\n"
-                "    local ok, sub = pcall(game.character.subscribe, reference, \"currentncu,maxncu\", function(_, _, stats)\n"
-                "        entry.current = stat_reading(stats, \"currentncu\")\n"
-                "        entry.max = stat_reading(stats, \"maxncu\")\n"
-                "        entry.raw = stat_dump(stats)\n"
-                "        if frame then fit(frame) end\n"
-                "    end)\n"
-                "    entry.sub = ok and sub or nil\n"
-                "    if not ok then entry.raw = \"subscribe failed\" end\n"
-                "end\n"
-                "\n"
-                "local function drop_ncu(reference)\n"
-                "    local entry = ncu_watch[reference]\n"
-                "    if not entry then return end\n"
-                "    if entry.sub and game.character and game.character.unsubscribe then\n"
-                "        pcall(game.character.unsubscribe, entry.sub)\n"
-                "    end\n"
-                "    ncu_watch[reference] = nil\n"
-                "end\n"
-                "\n"
-                "fit = function(window)\n",
-                "Pets/main.lua",
-            )
-            code = must(
-                code,
-                '        row.strip:show(nanos[row.subject] or {}, line_width - 4, true)\n',
-                '        local text, raw = ncu_label(row.subject)\n'
-                '        ui.text(row.pet_ncu_label, text)\n'
-                '        ui.tooltip(row.pet_ncu_label, "Reading: " .. raw)\n'
-                '        local label_width = ui.width(row.pet_ncu_label) or 0\n'
-                '        if label_width < 1 then label_width = 72 end\n'
-                '        local strip_height = row.strip:show(nanos[row.subject] or {}, math.max(26, line_width - 8 - label_width), true)\n'
-                '        ui.visible(row.pet_ncu_line, strip_height > 0)\n',
-                "Pets/main.lua",
-            )
-            code = must(
-                code,
-                "    pets, fixed_slots = state.members, state.fixed_slots\n",
-                "    pets, fixed_slots = state.members, state.fixed_slots\n"
-                "    local live = {}\n"
-                "    for _, pet in ipairs(pets) do\n"
-                "        local reference = pet.character.reference\n"
-                "        live[reference] = true\n"
-                "        watch_ncu(reference)\n"
-                "    end\n"
-                "    local gone = {}\n"
-                "    for reference in pairs(ncu_watch) do\n"
-                "        if not live[reference] then gone[#gone + 1] = reference end\n"
-                "    end\n"
-                "    for _, reference in ipairs(gone) do drop_ncu(reference) end\n",
                 "Pets/main.lua",
             )
             # Show buttons hides the Button only; the chrome wrap would stay as an empty frame.

@@ -1679,11 +1679,6 @@ do
     check(pets and nano_bar and nano_gate and market and pets < nano_bar and nano_bar < market
       and pets < nano_gate and nano_gate < market,
       "pet nano bar is drawn only when the pet has a nano pool")
-    local ncu_label = src:find('name="pet_ncu_label"', 1, true)
-    local ncu_stat = src:find("currentncu,maxncu", 1, true)
-    check(pets and ncu_label and ncu_stat and market and pets < ncu_label and ncu_label < market
-      and pets < ncu_stat and ncu_stat < market,
-      "pet NCU label subscribes for maxncu and stays on the buff row")
   end
   local team_slot = io.open(addons .. "/ndgui-team/team_ncu_slot.xml", "rb")
   check(team_slot ~= nil, "ndgui-team ships team_ncu_slot.xml")
