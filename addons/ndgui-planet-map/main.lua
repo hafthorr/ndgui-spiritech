@@ -19,6 +19,7 @@ local quest = ui.find(content, "planet_centre_quest")
 local follow_button = ui.find(content, "ndplanet_follow")
 local route_button = ui.find(content, "ndplanet_route")
 local maps_button = ui.find(content, "ndplanet_maps")
+local weather_legend = ui.find(content, "planet_weather_legend")
 local choices_menu = ui.load("menu.xml")
 local context_menu = ui.load("menu.xml")
 ui.add(content, choices_menu)
@@ -67,8 +68,15 @@ local opened, buttons, first_time = false, true, true
 local first_pending, centre_pending = false, false
 local zoom, records, revision, extras = 0, 0, -1, 0
 local frame
-local menu_character, menu_quest
+local menu_character, menu_quest, menu_buttons, menu_weather
 local rebuild_menu
+local weather, weather_caption = false, nil
+local weather_labels = {
+	updating = "Reading world weather…",
+	unavailable = "Weather unavailable",
+	clear = "Calm weather",
+	showing = "Rain  ·  Storms  ·  Wind →",
+}
 local choices = {}
 local map_name = ""
 local previous_cx, previous_cy
@@ -273,8 +281,15 @@ end
 
 function planet_map_toggle_buttons()
 	show_buttons(not buttons)
-	ui.menu.checked(frame.icon, 4, buttons)
+	ui.menu.checked(frame.icon, menu_buttons, buttons)
 	publish(true)
+end
+
+local function show_weather()
+	weather = not weather
+	ui.visible(weather_legend, weather)
+	ui.menu.checked(frame.icon, menu_weather, weather)
+	ui.publish("weather", tostring(weather))
 end
 
 local function layout(window, width, height)
@@ -333,13 +348,15 @@ local function compose_menu(anchor)
 		ui.menu.label(anchor, "Center on mission")
 	end
 	ui.menu.submenu(anchor, "Select Map", choices_menu)
-	ui.menu.add(anchor, "Show toolbar", buttons, planet_map_toggle_buttons)
+	local buttons_item = ui.menu.add(anchor, "Show toolbar", buttons, planet_map_toggle_buttons)
+	local weather_item = ui.menu.add(anchor, "Weather", weather, show_weather)
+	return buttons_item, weather_item
 end
 
 rebuild_menu = function()
 	menu_character = point("character") ~= 0
 	menu_quest = point("quest") ~= 0
-	compose_menu(frame.icon)
+	menu_buttons, menu_weather = compose_menu(frame.icon)
 	ui.menu.separator(frame.icon)
 	ui.menu.close(frame.icon, frame.root)
 end
@@ -398,7 +415,7 @@ local function refresh_buttons()
 	if menu_character ~= (point("character") ~= 0) or menu_quest ~= (point("quest") ~= 0) then
 		rebuild_menu()
 	end
-	ui.menu.checked(frame.icon, 4, buttons)
+	ui.menu.checked(frame.icon, menu_buttons, buttons)
 end
 
 local function change_zoom(step, at_x, at_y)
@@ -447,7 +464,7 @@ function planet_map_restore(saved_zoom, saved_buttons, saved_first_time)
 	zoom = math.max(0, saved_zoom)
 	first_time = saved_first_time
 	show_buttons(saved_buttons)
-	ui.menu.checked(frame.icon, 4, buttons)
+	ui.menu.checked(frame.icon, menu_buttons, buttons)
 end
 
 function planet_map_visibility(shown)
@@ -494,10 +511,18 @@ function planet_map_update(current_revision, count)
 	frame:resize(ui.chosen_width(frame.root), ui.chosen_height(frame.root))
 	measure()
 	refresh_buttons()
+	if weather then
+		local caption = weather_labels[game.planet_map.weather_status()]
+		if caption ~= weather_caption then
+			weather_caption = caption
+			ui.text(weather_legend, caption)
+		end
+	end
 	compose_markers()
 	refresh_status()
 end
 
+ui.visible(weather_legend, false)
 show_buttons(buttons)
 rebuild_menu()
 refresh_buttons()

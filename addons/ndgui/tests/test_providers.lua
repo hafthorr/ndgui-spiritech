@@ -1053,6 +1053,27 @@ do
     check(pan and math.abs(pan[1] - 150) < 0.001 and math.abs(pan[2] - 80) < 0.001,
       "planet_map_zoom holds the cursor point (" .. (pan and (pan[1] .. "," .. pan[2]) or "none") .. ")")
     check((texts.ndplanet_zoom or "") == "2/3", "zoom readout follows the gesture (" .. tostring(texts.ndplanet_zoom) .. ")")
+    local status = "updating"
+    env.game.planet_map.weather_status = function() return status end
+    local published = {}
+    env.ui.publish = function(name, value) published[name] = value end
+    local weather_cb
+    for i = #H.menu_items, 1, -1 do
+      if H.menu_items[i].label == "Weather" then weather_cb = H.menu_items[i].cb break end
+    end
+    check(type(weather_cb) == "function", "planet map menu has Weather")
+    local legend = H.find(H.root, "planet_weather_legend")
+    check(legend and legend.visible == false, "weather legend starts hidden")
+    weather_cb()
+    check(published.weather == "true", "Weather publishes the overlay on (" .. tostring(published.weather) .. ")")
+    check(legend.visible == true, "Weather shows the legend")
+    env.planet_map_update(1, 3)
+    check(texts.planet_weather_legend == "Reading world weather…", "weather legend reads the world (" .. tostring(texts.planet_weather_legend) .. ")")
+    status = "showing"
+    env.planet_map_update(1, 3)
+    check(texts.planet_weather_legend == "Rain  ·  Storms  ·  Wind →", "showing weather names rain, storms and wind (" .. tostring(texts.planet_weather_legend) .. ")")
+    weather_cb()
+    check(published.weather == "false" and legend.visible == false, "Weather publishes the overlay off")
     calls = { pcall(env.planet_map_context, 10, 10, 0) }
     check(calls[1], "planet_map_context runs" .. (calls[1] and "" or (": " .. tostring(calls[2]))))
     for k in pairs(env.PlanetSpriteRejected) do env.PlanetSpriteRejected[k] = nil end
