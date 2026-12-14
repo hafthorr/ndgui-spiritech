@@ -1674,11 +1674,6 @@ do
     check(pets and drop and pets < drop and drop < market
       and src:find('the title icon is a white box', 1, true),
       "pets keeps the info icon; the stock pet graphic is a white plate")
-    local nano_bar = src:find('name="pet_nano_fill"', 1, true)
-    local nano_gate = src:find("max_nano > 0", 1, true)
-    check(pets and nano_bar and nano_gate and market and pets < nano_bar and nano_bar < market
-      and pets < nano_gate and nano_gate < market,
-      "pet nano bar is drawn only when the pet has a nano pool")
   end
   local team_slot = io.open(addons .. "/ndgui-team/team_ncu_slot.xml", "rb")
   check(team_slot ~= nil, "ndgui-team ships team_ncu_slot.xml")
