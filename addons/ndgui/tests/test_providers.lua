@@ -1742,6 +1742,17 @@ do
   })
   local restarted = NW.settle(held, 1400, 1800, recast)
   check(math.abs(restarted.remaining - 4) < 1e-9, "a recast is allowed to fill the bar again")
+  local rest, red, white = "#E6EEF5", "#E0503C", "#FFFFFF"
+  check(NW.time_color(math.huge, 0) == rest and NW.time_color(31, 0) == rest,
+    "the timer stays the normal colour past 30 s")
+  check(NW.time_color(30, 0) == red and NW.time_color(30, 500) == white and NW.time_color(30, 1000) == red
+    and NW.time_color(10.1, 250) == red and NW.time_color(10.1, 750) == white,
+    "from 30 s the timer alternates red and white each half second")
+  check(NW.time_color(10, 0) == red and NW.time_color(10, 250) == white and NW.time_color(10, 500) == red
+    and NW.time_color(5.1, 250) == white,
+    "from 10 s the timer alternates every quarter second")
+  check(NW.time_color(5, 0) == red and NW.time_color(5, 250) == red and NW.time_color(0, 500) == red,
+    "the last 5 s stay solid red")
   check(NW.offers_cancel(long) and not NW.offers_cancel(debuff), "cancel is offered only for a removable buff")
   local actions = {}
   local raw_action = H.env.ui.action
