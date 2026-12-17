@@ -913,6 +913,31 @@ do
         local t5 = Table.create({ host = host, columns = cols, binding = function(e) return 1 end, preference = "t" })
         check(t5.column_order[1] == 2 and t5.column_order[2] == 1 and (prefs["t.col_order"] or "") == "",
           "old ndGUI column order migrates (" .. tostring(t5.column_order[1]) .. "," .. tostring(t5.column_order[2]) .. ")")
+        -- Slot and Profession: off until this window's saved columns name them, then the toggle sticks
+        local quiet_cols = {
+          { id = "name", title = "Name", width = 100, text = function(e) return e end, value = function(e) return e end },
+          { id = "slot", title = "Slot", width = 40, starts_hidden = true, text = function(e) return e end,
+            value = function(e) return e end },
+        }
+        local q = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q:shown(1) and not q:shown(2), "a starts_hidden column is off on a new window")
+        check(arrays["q.col_hidden"] == "4:slot" and arrays["q.col_id"] == "4:slot",
+          "the first open records the hide and the id (" .. tostring(arrays["q.col_hidden"]) .. ", " .. tostring(arrays["q.col_id"]) .. ")")
+        q:toggle_column(2)
+        check(q:shown(2) and (arrays["q.col_hidden"] or "") == "", "showing the column clears the hide")
+        local q2 = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q2:shown(2), "a window that showed the column keeps it")
+        arrays["q.col_id"] = "4:name4:slot"
+        arrays["q.col_width"] = "3:1002:40"
+        arrays["q.col_hidden"] = ""
+        local q3 = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q3:shown(2) and arrays["q.col_hidden"] == "", "a saved column stays shown")
+        arrays["q.col_id"] = "4:name"
+        arrays["q.col_width"] = "3:100"
+        arrays["q.col_hidden"] = ""
+        local q4 = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(not q4:shown(2) and arrays["q.col_hidden"] == "4:slot" and arrays["q.col_id"] == "4:name4:slot",
+          "an older layout hides the new column once (" .. tostring(arrays["q.col_id"]) .. ")")
       end
     end
   end

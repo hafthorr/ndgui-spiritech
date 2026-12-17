@@ -31,6 +31,10 @@ check(P.key("Not a real item", 1) > P.key("Zealot's Body Armor", 1), "an item wi
 
 local fork = assert(io.open(here .. "/tools/fork_windows.py", "rb")):read("a")
 check(fork:find('id = \\"profession\\"', 1, true) ~= nil, "fork adds the Profession column")
+check(fork:find('id = \\"slot\\"', 1, true) ~= nil, "fork adds the Slot column")
+check(fork:find("entry.placement + 1", 1, true) ~= nil, "slot text counts from 1")
+local _, hidden = fork:gsub("starts_hidden = true", "")
+check(hidden == 2, "Profession and Slot start hidden")
 check(fork:find('Script src="profession.lua"', 1, true) ~= nil, "fork loads profession.lua before the inventory script")
 check(fork:find("item_profession.lua", 1, true) ~= nil, "fork copies the generated lookup")
 

@@ -146,8 +146,9 @@ def special(src, ddir):
                 '\tentries, occupied, cell_of = snapshot, {}, {}\n', "Inventory/main.lua")
     code = must(code, '\tgame.inventory.search_edited(value)\n',
                 '\tgame.inventory.search_edited(value)\n\tpcall(AltItems.search, value)\n', "Inventory/main.lua")
-    # List column. The game does not send a profession; profession.lua (generated) looks it up
-    # by item name so nanos in a bank can be sorted. Click the header, or Auto arrange.
+    # List columns. Profession is a name lookup (profession.lua) so nanos in a bank can be
+    # sorted. Slot is the container position the game already sends (placement is 0-based).
+    # Both start hidden. Click the header, or Auto arrange, once the column is shown.
     code = must(
         code,
         "\t\t\tvalue = function(entry)\n"
@@ -161,10 +162,25 @@ def special(src, ddir):
         "\t\t\tend,\n"
         "\t\t},\n"
         "\t\t{\n"
+        "\t\t\tid = \"slot\",\n"
+        "\t\t\ttitle = \"Slot\",\n"
+        "\t\t\talignment = \"right\",\n"
+        "\t\t\twidth = 48,\n"
+        "\t\t\tminimum = 40,\n"
+        "\t\t\tstarts_hidden = true,\n"
+        "\t\t\ttext = function(entry)\n"
+        "\t\t\t\treturn tostring(entry.placement + 1)\n"
+        "\t\t\tend,\n"
+        "\t\t\tvalue = function(entry)\n"
+        "\t\t\t\treturn entry.placement\n"
+        "\t\t\tend,\n"
+        "\t\t},\n"
+        "\t\t{\n"
         "\t\t\tid = \"profession\",\n"
         "\t\t\ttitle = \"Profession\",\n"
         "\t\t\twidth = 110,\n"
         "\t\t\tminimum = 72,\n"
+        "\t\t\tstarts_hidden = true,\n"
         "\t\t\ttext = function(entry)\n"
         "\t\t\t\treturn ItemProfession.of(entry.name, entry.quality)\n"
         "\t\t\tend,\n"
