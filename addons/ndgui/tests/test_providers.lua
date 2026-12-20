@@ -938,6 +938,17 @@ do
         local q4 = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
         check(not q4:shown(2) and arrays["q.col_hidden"] == "4:slot" and arrays["q.col_id"] == "4:name4:slot",
           "an older layout hides the new column once (" .. tostring(arrays["q.col_id"]) .. ")")
+        arrays["q.col_id"] = "4:name4:slot"
+        arrays["q.col_width"] = "3:1002:48"
+        arrays["q.col_hidden"] = "4:slot"
+        local wide_cols = {
+          { id = "name", title = "Name", width = 100, text = function(e) return e end, value = function(e) return e end },
+          { id = "slot", title = "Slot", width = 140, minimum = 72, starts_hidden = true, text = function(e) return e end,
+            value = function(e) return e end },
+        }
+        local q5 = Table.create({ host = host, columns = wide_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q5.widths[2] == 140 and arrays["q.col_width"] == "3:1003:140",
+          "a saved Slot width of 48 widens for the slot name (" .. tostring(q5.widths[2]) .. ", " .. tostring(arrays["q.col_width"]) .. ")")
       end
     end
   end

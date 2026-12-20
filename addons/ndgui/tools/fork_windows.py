@@ -146,9 +146,9 @@ def special(src, ddir):
                 '\tentries, occupied, cell_of = snapshot, {}, {}\n', "Inventory/main.lua")
     code = must(code, '\tgame.inventory.search_edited(value)\n',
                 '\tgame.inventory.search_edited(value)\n\tpcall(AltItems.search, value)\n', "Inventory/main.lua")
-    # List columns. Profession is a name lookup (profession.lua) so nanos in a bank can be
-    # sorted. Slot is the container position the game already sends (placement is 0-based).
-    # Both start hidden. Click the header, or Auto arrange, once the column is shown.
+    # List columns. Profession and Slot are name lookups (profession.lua, slot.lua):
+    # InventorySlot has neither field. Both start hidden. Click the header, or Auto
+    # arrange, once the column is shown.
     code = must(
         code,
         "\t\t\tvalue = function(entry)\n"
@@ -164,15 +164,14 @@ def special(src, ddir):
         "\t\t{\n"
         "\t\t\tid = \"slot\",\n"
         "\t\t\ttitle = \"Slot\",\n"
-        "\t\t\talignment = \"right\",\n"
-        "\t\t\twidth = 48,\n"
-        "\t\t\tminimum = 40,\n"
+        "\t\t\twidth = 140,\n"
+        "\t\t\tminimum = 72,\n"
         "\t\t\tstarts_hidden = true,\n"
         "\t\t\ttext = function(entry)\n"
-        "\t\t\t\treturn tostring(entry.placement + 1)\n"
+        "\t\t\t\treturn ItemSlot.of(entry.name, entry.quality)\n"
         "\t\t\tend,\n"
         "\t\t\tvalue = function(entry)\n"
-        "\t\t\t\treturn entry.placement\n"
+        "\t\t\t\treturn ItemSlot.key(entry.name, entry.quality)\n"
         "\t\t\tend,\n"
         "\t\t},\n"
         "\t\t{\n"
@@ -196,6 +195,10 @@ def special(src, ddir):
     if not os.path.isfile(data):
         raise SystemExit("Inventory: missing " + data + " (run tools/gen_item_profession.py)")
     shutil.copyfile(data, os.path.join(ddir, "profession.lua"))
+    slots = os.path.join(HERE, "..", "data", "item_slot.lua")
+    if not os.path.isfile(slots):
+        raise SystemExit("Inventory: missing " + slots + " (run tools/gen_item_slot.py)")
+    shutil.copyfile(slots, os.path.join(ddir, "slot.lua"))
     open(path, "w", encoding="utf-8", newline="\n").write(code)
 
 
@@ -568,6 +571,7 @@ def fork(src, role, title):
         except ValueError:
             raise SystemExit("Inventory: main.lua script missing from the manifest")
         lines.insert(at, '  <Script src="profession.lua" />')
+        lines.insert(at + 1, '  <Script src="slot.lua" />')
     lines.append("</Package>")
     open(os.path.join(ddir, "package.xml"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     return dest_name, creates

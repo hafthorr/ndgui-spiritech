@@ -1,8 +1,20 @@
 # Progress
 
+## Inventory Slot column: wear-slot names (2026-12-20)
+
+The Slot column showed `placement + 1`, the bag index. `InventorySlot` has no equipment slot. The column now reads `addons/ndgui/data/item_slot.lua` (22,572 wearable names, generated from `cd_image/rdb.db` by `tools/gen_item_slot.py`). Attribute 298 is the wear bitmask and attribute 76 is the page: 1 weapons, 2 clothing, 3 implants, 5 social. Names follow the Wear window, with Implant and Social prefixes where the body part would otherwise collide. HUD 1 is also the vehicle slot. A quality that changes the slot uses the same point lookup as Profession. A name that exists as two slots at the same QL lists both, separated by ` / `. Non-wear items stay blank and sort last. The column stays `slot` and `starts_hidden`. Default width is 140. A saved width of 48 from the numeric column is widened once.
+
+`lua5.4 tests/test_item_profession.lua` passes. The column checks in `tests/test_providers.lua` pass, including the width 48 bump. The same missing generated-package failures. Landed.
+
+Dev client: `notum.ndgui-inventory` has `slot.lua`, the script tag, and the named Slot column. `notum.ndgui-lib/lua/table.lua` is the regenerated file. Restart to load it.
+
+## Damage meter and other people's pets (2026-12-17)
+
+The Pets button only folds or splits pets the local client already marked `source_is_my_pet` / `target_is_my_pet`. `who()` in `addons/ndgui-meter/meter.lua` keeps a side only when it is you, your pet, or a known player. The combat log still prints the hit: stock `CombatText` uses `HitOther` (`%s hit %s for %u points of %s damage`) whenever the source caption is known, and puts a pet that is not yours in `other_hit` with every other non-player. The same hit reaches `game.combat` with `source_name` set and `source_is_self`, `source_is_my_pet`, and `source_is_player` all false, which is also how a mob arrives, so the meter drops it before Me/Team/Raid/All. There is no other-pet flag on `CombatObservation`. The old chat label "Other Pets" (`0x41000001`, colour `ctch_otherpet`) is not a group this client's combat text emits. Not changed.
+
 ## Inventory list: Slot column, both off until shown (2026-12-17)
 
-Built. The inventory list (inventory, bags, bank) has a Slot column. The text is `placement + 1`, because the value the game sends is 0-based (`selected` starts at -1). Sorting uses `placement`. Profession is unchanged as a name lookup. The shop list is still the trade window and has neither column.
+Built. The inventory list (inventory, bags, bank) has a Slot column. Profession is a name lookup. The shop list is still the trade window and has neither column. The Slot text was the bag index until 2026-12-20; see the note above.
 
 Both columns set `starts_hidden`. `Table:quiet_columns` in `lib_table.py` writes the id into `col_hidden` and `col_id` the first time that window's saved columns do not already name it. Showing it removes the hide. The id stays in `col_id`, so the next open leaves it shown. A layout that already names the column is left as it was. No `col_id` in `~/.local/share/ProjectRubiKa/prefs` names `profession`, so the next open hides it.
 

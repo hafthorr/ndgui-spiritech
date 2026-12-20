@@ -90,7 +90,19 @@ MIGRATE = '''	-- ndGUI: settings saved by older ndGUI, rewritten once in the sto
 				fresh = true
 			end
 		end
-		if fresh then
+		-- The numeric Slot column saved width 48. Names need the new default.
+		local widened = false
+		for index, id in ipairs(ids) do
+			if id == "slot" and widths[index] == 48 then
+				for _, column in ipairs(self.columns) do
+					if column.id == "slot" and (column.width or 0) > 48 then
+						widths[index] = column.width
+						widened = true
+					end
+				end
+			end
+		end
+		if fresh or widened then
 			Preferences.write_array(self.preference .. ".col_hidden", hidden, "text")
 			Preferences.write_array(self.preference .. ".col_id", ids, "text")
 			Preferences.write_array(self.preference .. ".col_width", widths, "float")
@@ -383,6 +395,10 @@ def build():
     quiet_new = (
         "\t\tif options.column_menu then\n"
         "\t\t\tids, widths = self:quiet_columns(ids, widths)\n"
+        "\t\t\tsaved = {}\n"
+        "\t\t\tfor index, id in ipairs(ids) do\n"
+        "\t\t\t\tsaved[id] = widths[index]\n"
+        "\t\t\tend\n"
         "\t\tend\n"
         + quiet_old
     )
