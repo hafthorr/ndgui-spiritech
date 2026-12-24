@@ -188,8 +188,8 @@ end
 fct.env.floating_text_spawn({ { token = 2, text = "800", rgb = 0xFF0000, random = 0.5 } }, 1.2)
 fct.env.floating_text_tick({ { token = 1, visible = true, x = 500, y = 400, distance = 10 }, { token = 2, visible = true, x = 510, y = 405, distance = 10 } }, 1.3)
 local merged = false
-for _, kid in ipairs(fct.root.kids) do if kid.text == "2,000 x2" then merged = true end end
-check(merged, "quick hits on one spot merge: 2,000 x2")
+for _, kid in ipairs(fct.root.kids) do if kid.text == "2,000 (2 hits)" then merged = true end end
+check(merged, "quick hits on one spot merge: 2,000 (2 hits)")
 check(#fct.released == 1 and fct.released[1] == 2, "the merged-away event's anchor is released")
 fct.env.floating_text_tick({ { token = 1, visible = true, x = 500, y = 400, distance = 10 } }, 9.0)
 check(#fct.released == 2, "expired text releases its anchor")

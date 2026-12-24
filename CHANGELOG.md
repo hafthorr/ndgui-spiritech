@@ -9,6 +9,8 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+- **Floating combat text:** Merged hits now show the total and the hit count, as `200 (2 hits)`. Previously, two hits of 100 showed `200 x2`, which read as 400 damage. This is now fixed.
+
 ## 0.4.10
 
 - **NCU:** The Buff Watch bar on a short nano now drains through the second. Previously, each sample was the remaining time rounded up, so the fill jumped back to that whole second. This is now fixed.

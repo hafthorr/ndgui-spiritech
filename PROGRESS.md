@@ -1,5 +1,15 @@
 # Progress
 
+## Overhead combat merge labels the hit count (2026-12-24)
+
+Merged overhead numbers now read `200 (2 hits)`. `label()` in `addons/ndgui-intel/fct.lua` still shows the summed damage; the suffix is the hit count in words. Previously two hits of 100 showed `200 x2`, which read as 400. Merge window, colour check, and the Options toggle are unchanged. Unequal hits still add: 1200 and 800 become `2,000 (2 hits)`. Target-frame floaters in `unit.lua` still show each hit on its own.
+
+`lua5.4 tests/test_intel.lua` passes. Dev client: `notum.ndgui-intel/fct.lua` and `package.xml` match the tree (`package.xml` keeps `version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. Landed.
+
+## Team loot option is server team state (2026-12-20)
+
+Need/Greed rolls are not a `Client.xml` entry. Live prefs at `~/.local/share/ProjectRubiKa/prefs/Client.xml` hold HUD providers, graphics, last login, and `ip_priorities`. Character `Prefs.xml` has `loot_windowConfig` and chat filters named `team_loot` / `vicinity_loot`. Client 0.3.22 ships `UI/Packages/LootRoll`, which draws Need, Greed, and Pass when the server sends a roll. Stock Team and `notum.ndgui-team` have no loot-order control. The shipped help for `/team loot` still lists Leader, All, and Alpha as who may loot remains. Two clients share `Client.xml` and the last flush wins; that file was rewritten at 15:42 today when both sessions ended. Closing the second client cannot restore Need/Greed through `Client.xml`.
+
 ## Inventory Slot column: wear-slot names (2026-12-20)
 
 The Slot column showed `placement + 1`, the bag index. `InventorySlot` has no equipment slot. The column now reads `addons/ndgui/data/item_slot.lua` (22,572 wearable names, generated from `cd_image/rdb.db` by `tools/gen_item_slot.py`). Attribute 298 is the wear bitmask and attribute 76 is the page: 1 weapons, 2 clothing, 3 implants, 5 social. Names follow the Wear window, with Implant and Social prefixes where the body part would otherwise collide. HUD 1 is also the vehicle slot. A quality that changes the slot uses the same point lookup as Profession. A name that exists as two slots at the same QL lists both, separated by ` / `. Non-wear items stay blank and sort last. The column stays `slot` and `starts_hidden`. Default width is 140. A saved width of 48 from the numeric column is widened once.
