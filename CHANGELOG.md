@@ -10,6 +10,10 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 ## Unreleased
 
 - **Market:** The Global Market Interface now loads on the current client. Previously, the rewritten market window used input names this package did not register, so the package failed at login and the stock window opened instead. This is now fixed.
+- **Loot Roll:** Need, Greed, and Pass cards now use the ndGUI frame. Choose the Notum Dovvetech Loot Roll package under Options, Interface and HUD.
+- **Team Search:** Looking for Team now uses the ndGUI frame. Choose the Notum Dovvetech Team Search package under Options, Interface and HUD.
+- **Knowledge:** The Knowledge window now uses the ndGUI frame, and the minibar Knowledge button opens it. Previously that button stayed disabled. Choose the Notum Dovvetech Knowledge package under Options, Interface and HUD.
+- **Telegraph:** Zone announcements can now use the Notum Dovvetech Telegraph package. Choose it under Options, Interface and HUD.
 - **Floating combat text:** Merged hits now show the total and the hit count, as `200 (2 hits)`. Previously, two hits of 100 showed `200 x2`, which read as 400 damage. This is now fixed.
 
 ## 0.4.10

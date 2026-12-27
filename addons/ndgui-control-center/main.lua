@@ -71,6 +71,7 @@ local windows = {
 	friends = ui.destinations.require("prk.friends"),
 	aggdef = ui.destinations.require("prk.aggdef"),
 	actions = ui.destinations.require("prk.actions"),
+	knowledge = ui.destinations.require("prk.knowledge"),
 	stats = ui.destinations.require("prk.stats"),
 	health = ui.destinations.require("prk.health-bar"),
 	nano_bar = ui.destinations.require("prk.nano-bar"),
@@ -265,9 +266,9 @@ local minibar = ui.load("minibar.xml")
 ui.size(minibar, Column.WIDTH, Column.TOP)
 ui.add(root, minibar)
 for _, entry in ipairs({
-	{ "wear", windows.wear }, { "actions", windows.actions }, { "missions", windows.missions },
-	{ "team", windows.team }, { "playfield_map", windows.playfield_map }, { "friends", windows.friends },
-	{ "programs", windows.nano }, { "stats", windows.stats }, { "ncu", windows.ncu },
+	{ "wear", windows.wear }, { "actions", windows.actions }, { "knowledge", windows.knowledge },
+	{ "missions", windows.missions }, { "team", windows.team }, { "playfield_map", windows.playfield_map },
+	{ "friends", windows.friends }, { "programs", windows.nano }, { "stats", windows.stats }, { "ncu", windows.ncu },
 }) do
 	window_buttons[#window_buttons + 1] = { bind_window("minibar_" .. entry[1], entry[2]), entry[2] }
 end

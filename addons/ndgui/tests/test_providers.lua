@@ -727,10 +727,10 @@ if ok_cc then
   local plain = CC.env.ui.load("library://notum.ndgui-lib/window.xml")
   check(pcall(Title.set, plain, "Skills"), "windows without a docked page still take a title")
   local minibar_buttons = 0
-  for _, name in ipairs({ "wear", "actions", "missions", "team", "playfield_map", "friends", "programs", "stats", "ncu" }) do
+  for _, name in ipairs({ "wear", "actions", "knowledge", "missions", "team", "playfield_map", "friends", "programs", "stats", "ncu" }) do
     if cc_find("minibar_" .. name).bound then minibar_buttons = minibar_buttons + 1 end
   end
-  check(minibar_buttons == 9, "all nine minibar buttons open their window (" .. minibar_buttons .. ")")
+  check(minibar_buttons == 10, "all ten minibar buttons open their window (" .. minibar_buttons .. ")")
   CC.env.control_center_refresh()
   check(CC.find(CC.root, "ncu").text == "NCU 0/8", "NCU readout")
   check(CC.find(CC.root, "credits").text == "CRED 27,691,802", "credits grouped")
@@ -833,18 +833,44 @@ for _, case in ipairs({
   { "ndgui-intel", "prk.chat" }, { "ndgui-chat-config", "prk.chat-config" }, { "ndgui-raid-bar", "prk.raid-bars" },
   { "ndgui-timer-bars", "prk.timer-bars" }, { "ndgui-team-invite", "prk.team-invite" },
   { "ndgui-sneak-indicator", "prk.sneak-indicator" }, { "ndgui-logout-progress", "prk.logout-progress" },
+  { "ndgui-loot-roll", "prk.loot-roll" }, { "ndgui-telegraph", "prk.telegraph" },
 }) do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, case[1])
   check(ok, case[1] .. " loads (loose host)" .. (ok and "" or (": " .. tostring(err))))
   if ok then check(role(H, case[2]), case[1] .. " declares " .. case[2]) end
+  if ok and case[1] == "ndgui-loot-roll" then
+    local applied, apply_err = pcall(H.env.loot_roll_apply, { {
+      id = 1, roll = 1, item = 2, name = "Ring", name_color = "", ql = 50, icon = 3,
+      glow_color = "", choice = "", waiting = 0, result = "", won = false,
+      duration_ms = 30000, ends_ms = 30000,
+    } })
+    check(applied, "loot_roll_apply draws a Need card" .. (applied and "" or (": " .. tostring(apply_err))))
+  end
+  if ok and case[1] == "ndgui-telegraph" then
+    local applied, apply_err = pcall(H.env.telegraph_apply, {
+      arrived = true, text = "Welcome", duration_ms = 4000, now_ms = 0,
+      width = 1920, height = 1080, alpha = 255, red = 255, green = 255, blue = 255,
+    })
+    check(applied, "telegraph_apply shows an announcement" .. (applied and "" or (": " .. tostring(apply_err))))
+  end
 end
 -- Hideable columns: every table window loads with the ndgui-lib table, and toggling works.
 for _, case in ipairs({ "ndgui-nano-programs", "ndgui-inventory", "ndgui-friends", "ndgui-trade",
-  "ndgui-actions", "ndgui-market" }) do
+  "ndgui-actions", "ndgui-market", "ndgui-team-search" }) do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, case)
   check(ok, case .. " loads with the ndgui-lib table" .. (ok and "" or (": " .. tostring(err))))
+end
+do
+  local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+  local ok, err = pcall(H.load_package, "ndgui-knowledge")
+  check(ok, "ndgui-knowledge loads" .. (ok and "" or (": " .. tostring(err))))
+  if ok then
+    check(role(H, "prk.knowledge"), "ndgui-knowledge declares prk.knowledge")
+    local applied, apply_err = pcall(H.env.knowledge_apply, {}, 9)
+    check(applied, "knowledge_apply runs" .. (applied and "" or (": " .. tostring(apply_err))))
+  end
 end
 do
   local manifest = io.open(addons .. "/ndgui-nano-programs/package.xml")

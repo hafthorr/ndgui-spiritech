@@ -35,6 +35,8 @@ ROLES = {
     "Tradeskills": ("prk.tradeskills", "Tradeskills"),
     "Wear": ("prk.wear", "Wear"),
     "Research": ("prk.research", "Research"),
+    "TeamSearch": ("prk.team-search", "Team Search"),
+    "Knowledge": ("prk.knowledge", "Knowledge"),
 }
 
 # Packages ndGUI owns by hand (never overwritten by this script).
@@ -47,7 +49,7 @@ GRID = 'ui.require("notum.ndgui-lib/grid")  -- snap to grid while moving/resizin
 # Packages whose cells are stacked wells (ndgui_slotcell): bind via slot_cells, not icon_grid.
 # Wear keeps core.icon_grid; it passes the named wear_slot_* views directly.
 SLOT_CELLS = {
-    "Actions", "Inventory", "Market", "NanoPrograms", "NpcChat", "Trade",
+    "Actions", "Inventory", "Knowledge", "Market", "NanoPrograms", "NpcChat", "Trade",
 }
 ICON_GRID = 'ui.require("core.icon_grid")'
 SLOT_CELLS_REQ = 'ui.require("notum.ndgui-lib/slot_cells")'

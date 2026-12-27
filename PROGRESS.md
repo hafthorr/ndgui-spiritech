@@ -1,5 +1,13 @@
 # Progress
 
+## Loot Roll, Team Search, Knowledge, Telegraph (2026-12-27)
+
+`fork_windows.py` now generates Team Search and Knowledge. `fork_hud.py` now generates Loot Roll and Telegraph. Loot Roll cards use the ndGUI glass and edges in place of the stock window borders. Knowledge cells are stacked wells named `ndgui_slot`, and Knowledge loads `slot_cells`. Control Center requires `prk.knowledge` and binds the minibar Knowledge button, which stock already does. The ndGUI minibar had left that button disabled.
+
+Generated folders are gitignored. `lua5.4 tests/test_providers.lua` loads all four packages, runs `loot_roll_apply`, `telegraph_apply`, and `knowledge_apply`, and checks the ten minibar buttons. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass.
+
+Dev client: `notum.ndgui-loot-roll`, `notum.ndgui-team-search`, `notum.ndgui-knowledge`, and `notum.ndgui-telegraph` are installed (`version="0.4.10"` `apiVersion="0.2.0"`). Control Center `main.lua` and `minibar.xml` match the tree. Prefs have no provider keys for the four new roles, so Options must select them. `Client.xml` was not touched. Restart to load them. Two clients were already running, so the windows were not opened in game. Landed.
+
 ## Client 0.3.23: Market regenerated; Research menu opens the window (2026-12-27)
 
 Launcher patched the dev client 0.3.22 to 0.3.23 at 14:59 (`spiritech.version.txt` is `0.3.23`, addon API still 0.2.0). After the patch, `notum.ndgui-market` failed at login with `Unknown market input` because it still registered the 0.3.22 field names. Achievements is still ignored: unsupported role. That line is in every 0.3.23 login log.

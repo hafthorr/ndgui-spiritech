@@ -258,7 +258,7 @@ def skin_slot(tag):
         body += ' slot_gfx=""'
     name = attr(tag, "name") or ""
     # Collection templates: rename the slot so slot_cells.lua can find it.
-    if name in ("", "action_slot", "trade_slot", "nano_slot", "ncu_slot") or name.startswith("ndgui_slot"):
+    if name in ("", "action_slot", "trade_slot", "nano_slot", "ncu_slot", "knowledge_slot") or name.startswith("ndgui_slot"):
         body = re.sub(r'\s+name="[^"]*"', "", body)
         body += ' name="ndgui_slot"'
         cell_name = "ndgui_slotcell"

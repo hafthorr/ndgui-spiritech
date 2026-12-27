@@ -30,8 +30,8 @@ The other packages (`ndgui-inventory`, `ndgui-wear`, …) are **generated** from
 
 | Tool | Does |
 | --- | --- |
-| `fork_windows.py` | 20 `core.window` windows → `ndgui-<window>` with the ndGUI frame |
-| `fork_hud.py` | NCU, target NCU, faction, chat config, raid bars, timer bars, team invite, sneak, logout (not chat; Intel provides it) |
+| `fork_windows.py` | `core.window` windows → `ndgui-<window>` with the ndGUI frame |
+| `fork_hud.py` | NCU, target NCU, faction, chat config, raid bars, timer bars, team invite, sneak, logout, loot roll, telegraph (not chat; Intel provides it) |
 | `bundle_hubs.py` | Old 32-package bundler. Do not run it; it crashed the client, and the portal cap is no longer binding |
 | `lib_table.py` | `ndgui-lib/lua/table.lua` from Core's table: movable and hideable list columns |
 | `square_buttons.py` | square 3-slice buttons in every ndgui package and the game's `UI/Layouts`; `--restore`, `--addons-only` |

@@ -8,7 +8,7 @@ role, then restyled:
   * NCU / Target NCU vendor Core's ncu_view.lua as a package module whose Window uses the
     ndGUI frame (Core's shared module has no template option);
   * Faction vendors core.rollup, loading the ndGUI rollup frame from ndgui-lib;
-  * Team Invite and the raid bars get ndGUI frame/plate art instead of stock borders.
+  * Team Invite, Loot Roll, and the raid bars get ndGUI frame/plate art instead of stock borders.
 Stops when a stock file no longer matches what the patch expects. Re-run after a client update.
 """
 import os, re, shutil
@@ -31,6 +31,8 @@ ROLES = {
     "TeamInvite": ("prk.team-invite", "Team Invite"),
     "SneakIndicator": ("prk.sneak-indicator", "Sneak Indicator"),
     "LogoutProgress": ("prk.logout-progress", "Logout Progress"),
+    "LootRoll": ("prk.loot-roll", "Loot Roll"),
+    "Telegraph": ("prk.telegraph", "Telegraph"),
 }
 
 # Stock colour -> DarkTech (theme.lua darktech). Applied to color=/tint=/hover_color= values.
@@ -261,6 +263,36 @@ def special(src, ddir):
             '\t\tui.opacity(row, window.open and 1 or 0.55)\n'
             '\t\tui.tooltip(face, window.open and "" or "Closed")\n'
             '\t\tui.on_click(face, function() choose(window.identity) end)\n',
+            src,
+        )
+    elif src == "LootRoll":
+        path = os.path.join(ddir, "card.xml")
+        xml = open(path, encoding="utf-8").read()
+        xml = must(
+            xml,
+            '    <BorderView border_gfx="GFX_GUI_WINDOW3_BORDER" bg_gfx="GFX_GUI_WINDOW_BACKGROUND" alpha="0.85" interactive="false" capture_input="false" />\n'
+            '    <BorderView border_gfx="GFX_GUI_TAB_BORDER" bg_gfx="GFX_GUI_TAB_BACKGROUND" alpha="0.85" layout_borders="Rect(4,4,4,4)" interactive="false" capture_input="false" />\n',
+            f'    <BitmapView image="{LIB}window/glass.png" />\n'
+            f'    <BitmapView image="{LIB}window/edge_top.png" min_size="Point(1,3)" max_size="Point(-1,3)" v_alignment="top" />\n'
+            f'    <BitmapView image="{LIB}window/edge_h.png" min_size="Point(1,3)" max_size="Point(-1,3)" v_alignment="bottom" />\n'
+            f'    <BitmapView image="{LIB}window/edge_v.png" min_size="Point(3,1)" max_size="Point(3,-1)" h_alignment="left" />\n'
+            f'    <BitmapView image="{LIB}window/edge_v_r.png" min_size="Point(3,1)" max_size="Point(3,-1)" h_alignment="right" />\n'
+            f'    <BitmapView image="{LIB}window/corner_tl.png" min_size="Point(7,7)" max_size="Point(7,7)" h_alignment="left" v_alignment="top" layout_borders="Rect(3,3,0,0)" />\n'
+            f'    <BitmapView image="{LIB}window/corner_br.png" min_size="Point(7,7)" max_size="Point(7,7)" h_alignment="right" v_alignment="bottom" layout_borders="Rect(0,0,3,3)" />\n',
+            src,
+        )
+        xml = must(xml, 'graphic_mode="tinted" alpha="0.6" active_alpha="0.85"', 'alpha="0.9" active_alpha="1"', src)
+        open(path, "w", encoding="utf-8", newline="\n").write(xml)
+        code = must(
+            code,
+            '	ui.text_color(entry.name, card.name_color ~= "" and card.name_color or "#FFFFFF")\n',
+            '	ui.text_color(entry.name, card.name_color ~= "" and card.name_color or "#C5D7E6")\n',
+            src,
+        )
+        code = must(
+            code,
+            '	ui.text_color(entry.status, open and "#B4C4C8" or "#9FE0A0")\n',
+            '	ui.text_color(entry.status, open and "#7F9BB0" or "#9FE0A0")\n',
             src,
         )
     elif src == "RaidBar":
