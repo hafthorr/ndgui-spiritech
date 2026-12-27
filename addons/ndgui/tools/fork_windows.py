@@ -34,6 +34,7 @@ ROLES = {
     "Trade": ("prk.trade", "Trade"),
     "Tradeskills": ("prk.tradeskills", "Tradeskills"),
     "Wear": ("prk.wear", "Wear"),
+    "Research": ("prk.research", "Research"),
 }
 
 # Packages ndGUI owns by hand (never overwritten by this script).
@@ -467,61 +468,130 @@ def fork(src, role, title):
                 'slot_gfx="" icon_inset="4" icon_inset_y="5" icon_fit="cover" overlay_inset="3" />\n'
                 "  </View>\n</root>\n"
             )
-        if src == "Market" and fn == "main.lua":
-            # ui.visible on these Buttons hides the label and leaves the frame. Confirm
-            # and Keep start hidden, and the visibility hook never sees that frame:
-            # ui.find from inside the frame does not return the button. Record the
-            # frames under the order panel, in content.xml order, and show both.
+        if src == "Market" and fn == "orders.lua":
+            # ui.visible on a wrapped Button hides the label and leaves the frame.
+            # Confirm and Keep start hidden. Record wraps in orders.xml order.
             code = must(
                 code,
-                "local function view(name)\n"
-                "\treturn ui.find(content, name)\n"
-                "end\n",
-                "local function view(name)\n"
-                "\treturn ui.find(content, name)\n"
-                "end\n"
-                "local show_order_button = ui.require(\"notum.ndgui-lib/button\").sync_named(content, view(\"order_selection\"), {\n"
-                "\t\"collect_order\", \"cancel_order\", \"confirm_cancel\", \"keep_order\",\n"
-                "\t\"order_details_button\", \"order_depth_button\", \"reprice_order\",\n"
-                "})\n",
-                "Market/main.lua",
+                "\t\tui.add(options.view(\"orders_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"orders_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_order_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"collect_credits_button\", \"filter_all\", \"filter_buying\", \"filter_selling\",\n"
+                "\t\t\t\"filter_ready\", \"filter_attention\", \"match_best\", \"reprice_order\",\n"
+                "\t\t\t\"cancel_order\", \"confirm_cancel\", \"keep_order\",\n"
+                "\t\t})\n",
+                "Market/orders.lua",
             )
-            for old, new in (
-                (
-                    "\tui.visible(view(\"confirm_cancel\"), false)\n"
-                    "\tui.visible(view(\"keep_order\"), false)\n"
-                    "\tui.visible(view(\"cancel_order\"), true)\n",
-                    "\tshow_order_button(\"confirm_cancel\", false)\n"
-                    "\tshow_order_button(\"keep_order\", false)\n"
-                    "\tshow_order_button(\"cancel_order\", true)\n",
-                ),
-                (
-                    "\tui.visible(view(\"cancel_order\"), false)\n"
-                    "\tui.visible(view(\"confirm_cancel\"), true)\n"
-                    "\tui.visible(view(\"keep_order\"), true)\n",
-                    "\tshow_order_button(\"cancel_order\", false)\n"
-                    "\tshow_order_button(\"confirm_cancel\", true)\n"
-                    "\tshow_order_button(\"keep_order\", true)\n",
-                ),
-                (
-                    "\tui.visible(view(\"cancel_order\"), true)\n"
-                    "\tui.visible(view(\"confirm_cancel\"), false)\n"
-                    "\tui.visible(view(\"keep_order\"), false)\n",
-                    "\tshow_order_button(\"cancel_order\", true)\n"
-                    "\tshow_order_button(\"confirm_cancel\", false)\n"
-                    "\tshow_order_button(\"keep_order\", false)\n",
-                ),
-            ):
-                code = must(code, old, new, "Market/main.lua")
             code = must(
                 code,
-                "\t\tui.visible(view(\"cancel_order\"), true)\n"
-                "\t\tui.visible(view(\"confirm_cancel\"), false)\n"
-                "\t\tui.visible(view(\"keep_order\"), false)\n",
-                "\t\tshow_order_button(\"cancel_order\", true)\n"
-                "\t\tshow_order_button(\"confirm_cancel\", false)\n"
-                "\t\tshow_order_button(\"keep_order\", false)\n",
-                "Market/main.lua",
+                "\t\t\tui.visible(view(\"cancel_order\"), open and not confirming)\n"
+                "\t\t\tui.visible(view(\"confirm_cancel\"), self.confirming)\n"
+                "\t\t\tui.visible(view(\"keep_order\"), self.confirming)\n",
+                "\t\t\tshow_order_button(\"cancel_order\", open and not confirming)\n"
+                "\t\t\tshow_order_button(\"confirm_cancel\", self.confirming)\n"
+                "\t\t\tshow_order_button(\"keep_order\", self.confirming)\n",
+                "Market/orders.lua",
+            )
+        if src == "Market" and fn == "browse.lua":
+            code = must(
+                code,
+                "\t\tui.add(options.view(\"browse_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"browse_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_browse_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"search_button\", \"filters_button\", \"save_search_button\", \"forget_search_button\",\n"
+                "\t\t\t\"save_search\", \"save_cancel\", \"previous_button\", \"next_button\", \"item_info\",\n"
+                "\t\t\t\"mode_now\", \"mode_order\", \"buy_now_button\", \"price_down\", \"price_up\",\n"
+                "\t\t\t\"place_order_button\",\n"
+                "\t\t})\n",
+                "Market/browse.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"save_search_button\"), not saved)\n"
+                "\t\t\tui.visible(view(\"forget_search_button\"), saved)\n",
+                "\t\t\tshow_browse_button(\"save_search_button\", not saved)\n"
+                "\t\t\tshow_browse_button(\"forget_search_button\", saved)\n",
+                "Market/browse.lua",
+            )
+        if src == "Market" and fn == "history.lua":
+            code = must(
+                code,
+                "\t\tui.add(options.view(\"history_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"history_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_history_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"history_filter_all\", \"history_filter_sales\", \"history_filter_purchases\",\n"
+                "\t\t\t\"history_filter_orders\", \"history_filter_work\", \"history_filter_collected\",\n"
+                "\t\t\t\"history_search_button\", \"history_collect\", \"history_sell\", \"history_market\",\n"
+                "\t\t})\n",
+                "Market/history.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"history_collect\"), false)\n"
+                "\t\t\tui.visible(view(\"history_sell\"), selling[entry.kind] == true)\n",
+                "\t\t\tshow_history_button(\"history_collect\", false)\n"
+                "\t\t\tshow_history_button(\"history_sell\", selling[entry.kind] == true)\n",
+                "Market/history.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"history_collect\"), order.collectable)\n",
+                "\t\t\tshow_history_button(\"history_collect\", order.collectable)\n",
+                "Market/history.lua",
+            )
+        if src == "Market" and fn == "workorders.lua":
+            code = must(
+                code,
+                "\t\tui.add(options.view(\"work_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"work_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_work_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"work_jobs_button\", \"work_mine_button\", \"work_new_button\", \"work_near_button\",\n"
+                "\t\t\t\"work_complete\", \"work_reward_low\", \"work_reward_middle\", \"work_reward_high\",\n"
+                "\t\t\t\"work_post\",\n"
+                "\t\t})\n",
+                "Market/workorders.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"work_near_button\"), near > 0)\n",
+                "\t\t\tshow_work_button(\"work_near_button\", near > 0)\n",
+                "Market/workorders.lua",
+            )
+            code = must(
+                code,
+                "\t\t\t\tfor _, name in ipairs({ \"low\", \"middle\", \"high\" }) do ui.visible(view(\"work_reward_\" .. name), false) end\n",
+                "\t\t\t\tfor _, name in ipairs({ \"low\", \"middle\", \"high\" }) do show_work_button(\"work_reward_\" .. name, false) end\n",
+                "Market/workorders.lua",
+            )
+            code = must(
+                code,
+                "\t\t\t\tui.visible(view(\"work_reward_\" .. name), order.recent_jobs > 0 and (name == \"middle\" or order.recent_low ~= order.recent_high))\n",
+                "\t\t\t\tshow_work_button(\"work_reward_\" .. name, order.recent_jobs > 0 and (name == \"middle\" or order.recent_low ~= order.recent_high))\n",
+                "Market/workorders.lua",
             )
         if src == "Achievements" and fn == first_script:
             # subcategory.xml is only the button. square_buttons wraps it, so ui.load

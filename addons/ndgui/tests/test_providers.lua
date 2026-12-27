@@ -745,6 +745,13 @@ if ok_cc then
     end
   end
   check(achievements_row, "Actions menu lists Achievements")
+  local research_row = false
+  for _, item in ipairs(CC.menu_destinations or {}) do
+    if item.label == "Research" and item.window and item.window.key == "prk.research" then
+      research_row = true
+    end
+  end
+  check(research_row, "Character menu lists Research")
 end
 
 -- Dragged pieces keep their spot: once moved, defaults stop re-placing them.

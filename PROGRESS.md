@@ -1,5 +1,17 @@
 # Progress
 
+## Client 0.3.23: Market regenerated; Research menu opens the window (2026-12-27)
+
+Launcher patched the dev client 0.3.22 to 0.3.23 at 14:59 (`spiritech.version.txt` is `0.3.23`, addon API still 0.2.0). After the patch, `notum.ndgui-market` failed at login with `Unknown market input` because it still registered the 0.3.22 field names. Achievements is still ignored: unsupported role. That line is in every 0.3.23 login log.
+
+GMI was regenerated from 0.3.23 stock. `fork_windows.py` now patches `orders.lua`, `browse.lua`, `history.lua`, and `workorders.lua` so wrapped buttons that start hidden, or that Lua later hides, show and hide the chrome with the label. `slot_cells.lua` now carries `glow`, `unready`, and `presented`, which 0.3.23 inventory, trade, wear, and Market carried cells use. `lib_table.py` rebuilt `table.lua` from the 0.3.23 Core table, including `presented`. Nano Programs was regenerated too, so the docked grid reserves the scrollbar. Generated packages were copied onto the live client as `notum.ndgui-*`. `Client.xml` was not touched. Restart to load them. In-game GMI was not opened this session: two clients were already running.
+
+Research is a stock window (`UI/Packages/Research`, `game.research`, `research_apply`). ndGUI Control Center now requires `prk.research` and opens that window from Character, Research. The generated `notum.ndgui-research` package is on the client. Prefs have no Research provider key, so the built-in window stays selected until Options offers the role. Whether addons may provide `prk.research` is unknown until the next launch log. Help still lists SHIFT+O; that hotkey was not checked in game. Keep Research out of player notes.
+
+`lua5.4 tests/test_providers.lua`, `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` all pass from the staged 0.3.23 generate. Character menu lists Research. Market loads with the ndgui-lib table.
+
+Trade confirmation is native `UI/Layouts/Confirmation.xml` (`UiConfirmation`). The client string is "Are you sure you want to complete this trade". Marketplace packages cannot replace Layouts. Question, Prompt, and TimedPrompt are native content inside built-in FrameShell, which has no addon role. Addon-replaceable windows ndGUI still leaves stock: Loot Roll (`prk.loot-roll`), Team Search, Knowledge, Telegraph. No addon role: Achievement Toast, Battlestation Map/Signup, City Controller, Grid Node, Mission Reward Picker, Chat Menu, Combat Text, Frame Shell.
+
 ## Overhead combat merge labels the hit count (2026-12-24)
 
 Merged overhead numbers now read `200 (2 hits)`. `label()` in `addons/ndgui-intel/fct.lua` still shows the summed damage; the suffix is the hit count in words. Previously two hits of 100 showed `200 x2`, which read as 400. Merge window, colour check, and the Options toggle are unchanged. Unequal hits still add: 1200 and 800 become `2,000 (2 hits)`. Target-frame floaters in `unit.lua` still show each hit on its own.

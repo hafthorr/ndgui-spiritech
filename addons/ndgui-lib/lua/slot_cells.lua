@@ -14,10 +14,12 @@ local fields = {
 	{ name = "badge", write = ui.badge, empty = "" },
 	{ name = "overlay", write = ui.overlay, empty = "" },
 	{ name = "enabled", write = ui.enabled, empty = true },
+	{ name = "glow", write = ui.glow, empty = "" },
 	{ name = "opacity", write = ui.opacity, empty = 1 },
 	{ name = "selected", write = ui.selected, empty = false },
 	{ name = "corner", write = ui.corner, empty = "" },
 	{ name = "center", write = ui.center, empty = "" },
+	{ name = "unready", write = ui.unready, empty = 0 },
 	{ name = "progress", write = ui.progress, empty = 0 },
 }
 
@@ -106,6 +108,9 @@ function SlotCells:bind(cell, entry)
 	local binding = entry and self.options.binding(entry) or 0
 	if not locked and ui.binding(view) ~= binding then
 		ui.bind(view, binding)
+	end
+	if self.options.presented then
+		self.options.presented(view, entry)
 	end
 	for _, field in ipairs(fields) do
 		local value = field.empty

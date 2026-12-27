@@ -9,6 +9,7 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+- **Market:** The Global Market Interface now loads on the current client. Previously, the rewritten market window used input names this package did not register, so the package failed at login and the stock window opened instead. This is now fixed.
 - **Floating combat text:** Merged hits now show the total and the hit count, as `200 (2 hits)`. Previously, two hits of 100 showed `200 x2`, which read as 400 damage. This is now fixed.
 
 ## 0.4.10

@@ -91,6 +91,7 @@ local windows = {
 	faction = ui.destinations.require("prk.faction"),
 	options = ui.destinations.require("prk.options"),
 	achievements = ui.destinations.require("prk.achievements"),
+	research = ui.destinations.require("prk.research"),
 }
 
 local function window_entry(label, window)
@@ -193,7 +194,7 @@ local character_menu = {
 	window_entry("Skills", windows.skills),
 	window_entry("Faction", windows.faction),
 	{ label = "Perks", state = "perks_window", window = windows.perks },
-	{ label = "Research" },
+	window_entry("Research", windows.research),
 }
 
 local map_menu = {
