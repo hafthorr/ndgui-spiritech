@@ -9,8 +9,9 @@
     <Button name="minibar_actions" min_size="Point(19,20)" max_size="Point(19,20)" tooltip="Controls / Actions"
             gfxid_raised="GFX_GUI_SB_ACTION_OFF" gfxid_hover="GFX_GUI_SB_ACTION"
             gfxid_pressed="GFX_GUI_SB_ACTION" gfxid_selected="GFX_GUI_SB_ACTION" />
-    <Button name="minibar_knowledge" min_size="Point(19,20)" max_size="Point(19,20)"
-            enabled="false" tooltip="Knowledge — not yet available" gfxid_raised="GFX_GUI_SB_REF_OFF" />
+    <Button name="minibar_knowledge" min_size="Point(19,20)" max_size="Point(19,20)" tooltip="Knowledge"
+            gfxid_raised="GFX_GUI_SB_REF_OFF" gfxid_hover="GFX_GUI_SB_REF"
+            gfxid_pressed="GFX_GUI_SB_REF" gfxid_selected="GFX_GUI_SB_REF" />
     <Button name="minibar_missions" min_size="Point(19,20)" max_size="Point(19,20)" tooltip="Missions"
             gfxid_raised="GFX_GUI_SB_MISSION_OFF" gfxid_hover="GFX_GUI_SB_MISSION"
             gfxid_pressed="GFX_GUI_SB_MISSION" gfxid_selected="GFX_GUI_SB_MISSION" />

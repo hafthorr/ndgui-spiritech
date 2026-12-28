@@ -13,6 +13,7 @@ local M = {}
 
 local STEEL, AMBER, RED, HOSTILE, MINE = "#3D6F9A", "#B8902E", "#B8433A", "#7A2626", "#A0662E"
 local TEXT, HOSTILE_TEXT, MUTED = "#E6EEF5", "#FFB0A0", "#7F9BB0"
+local TIME_RED, TIME_WHITE = "#E0503C", "#FFFFFF"
 local ALERT_COLOR = { danger = "#E0503C", warn = "#4FB3E8", info = "#E0C040" }
 local ROW_H, HEAD_H, EMPTY_H, ALERT_H, GAP = 22, 14, 16, 16, 8
 local MAX_YOU, MAX_TARGET = 14, 8
@@ -442,6 +443,22 @@ local function fill_color(entry, remain, mine)
 	return STEEL
 end
 
+-- The time sits on the empty end of the track. Two rates fit the 250 ms paint:
+-- half a second each from 30 s, a quarter second each from 10 s, then solid red.
+function M.time_color(remain, now)
+	if remain == math.huge or remain > 30 then
+		return TEXT
+	end
+	if remain <= 5 then
+		return TIME_RED
+	end
+	local half = remain <= 10 and 250 or 500
+	if (now // half) % 2 == 0 then
+		return TIME_RED
+	end
+	return TIME_WHITE
+end
+
 local function render_row(row, entry, sampled, now, inner, mine)
 	ui.visible(row.root, entry ~= nil)
 	row.entry = entry
@@ -475,9 +492,8 @@ local function render_row(row, entry, sampled, now, inner, mine)
 		row.tip = tip
 		ui.tooltip(row.root, tip)
 	end
-	local blink = remain < 10 and remain ~= math.huge and (now // 500) % 2 == 0
 	ui.text(row.buff_time, clock(remain))
-	ui.text_color(row.buff_time, blink and "#FFD84A" or TEXT)
+	ui.text_color(row.buff_time, M.time_color(remain, now))
 end
 
 local function bind_slot(view, row, entry, with_menu)

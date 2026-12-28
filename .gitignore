@@ -36,6 +36,12 @@
 /addons/ndgui-trade/
 /addons/ndgui-tradeskills/
 /addons/ndgui-wear/
+/addons/ndgui-achievements/
+/addons/ndgui-research/
+/addons/ndgui-team-search/
+/addons/ndgui-knowledge/
+/addons/ndgui-loot-roll/
+/addons/ndgui-telegraph/
 
 # python / editors / OS
 __pycache__/

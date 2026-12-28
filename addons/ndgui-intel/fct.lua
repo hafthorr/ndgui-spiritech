@@ -3,7 +3,7 @@
 -- The client hands each overhead event as text + colour + an anchor token whose screen position
 -- comes with every tick. On top of the stock rise-and-fade:
 --   merge    numbers of one colour landing near the same spot within MERGE_S add up into one
---            text that grows: "2,340 x5" (Options > Combat > Floating combat text > Merge quick hits)
+--            text that grows: "2,340 (5 hits)" (Options > Combat > Floating combat text > Merge quick hits)
 --   pop      a hit close to your biggest of the session (or a critical) starts large, in gold,
 --            and settles (Pop big hits)
 --   shadow   every text has a dark copy under it, so it reads on snow and on sky
@@ -103,7 +103,7 @@ ui.define("intel.fct", function()
 
 	local function label(event)
 		if event.hits > 1 then
-			return F.format(event.value) .. " x" .. event.hits
+			return F.format(event.value) .. " (" .. event.hits .. " hits)"
 		end
 		return event.text
 	end

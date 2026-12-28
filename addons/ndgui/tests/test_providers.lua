@@ -727,10 +727,10 @@ if ok_cc then
   local plain = CC.env.ui.load("library://notum.ndgui-lib/window.xml")
   check(pcall(Title.set, plain, "Skills"), "windows without a docked page still take a title")
   local minibar_buttons = 0
-  for _, name in ipairs({ "wear", "actions", "missions", "team", "playfield_map", "friends", "programs", "stats", "ncu" }) do
+  for _, name in ipairs({ "wear", "actions", "knowledge", "missions", "team", "playfield_map", "friends", "programs", "stats", "ncu" }) do
     if cc_find("minibar_" .. name).bound then minibar_buttons = minibar_buttons + 1 end
   end
-  check(minibar_buttons == 9, "all nine minibar buttons open their window (" .. minibar_buttons .. ")")
+  check(minibar_buttons == 10, "all ten minibar buttons open their window (" .. minibar_buttons .. ")")
   CC.env.control_center_refresh()
   check(CC.find(CC.root, "ncu").text == "NCU 0/8", "NCU readout")
   check(CC.find(CC.root, "credits").text == "CRED 27,691,802", "credits grouped")
@@ -745,6 +745,13 @@ if ok_cc then
     end
   end
   check(achievements_row, "Actions menu lists Achievements")
+  local research_row = false
+  for _, item in ipairs(CC.menu_destinations or {}) do
+    if item.label == "Research" and item.window and item.window.key == "prk.research" then
+      research_row = true
+    end
+  end
+  check(research_row, "Character menu lists Research")
 end
 
 -- Dragged pieces keep their spot: once moved, defaults stop re-placing them.
@@ -826,18 +833,103 @@ for _, case in ipairs({
   { "ndgui-intel", "prk.chat" }, { "ndgui-chat-config", "prk.chat-config" }, { "ndgui-raid-bar", "prk.raid-bars" },
   { "ndgui-timer-bars", "prk.timer-bars" }, { "ndgui-team-invite", "prk.team-invite" },
   { "ndgui-sneak-indicator", "prk.sneak-indicator" }, { "ndgui-logout-progress", "prk.logout-progress" },
+  { "ndgui-loot-roll", "prk.loot-roll" }, { "ndgui-telegraph", "prk.telegraph" },
 }) do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, case[1])
   check(ok, case[1] .. " loads (loose host)" .. (ok and "" or (": " .. tostring(err))))
   if ok then check(role(H, case[2]), case[1] .. " declares " .. case[2]) end
+  if ok and case[1] == "ndgui-loot-roll" then
+    local applied, apply_err = pcall(H.env.loot_roll_apply, { {
+      id = 1, roll = 1, item = 2, name = "Ring", name_color = "", ql = 50, icon = 3,
+      glow_color = "", choice = "", waiting = 0, result = "", won = false,
+      duration_ms = 30000, ends_ms = 30000,
+    } })
+    check(applied, "loot_roll_apply draws a Need card" .. (applied and "" or (": " .. tostring(apply_err))))
+  end
+  if ok and case[1] == "ndgui-telegraph" then
+    local applied, apply_err = pcall(H.env.telegraph_apply, {
+      arrived = true, text = "Welcome", duration_ms = 4000, now_ms = 0,
+      width = 1920, height = 1080, alpha = 255, red = 255, green = 255, blue = 255,
+    })
+    check(applied, "telegraph_apply shows an announcement" .. (applied and "" or (": " .. tostring(apply_err))))
+  end
 end
 -- Hideable columns: every table window loads with the ndgui-lib table, and toggling works.
 for _, case in ipairs({ "ndgui-nano-programs", "ndgui-inventory", "ndgui-friends", "ndgui-trade",
-  "ndgui-actions", "ndgui-market" }) do
+  "ndgui-actions", "ndgui-market", "ndgui-team-search" }) do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, case)
   check(ok, case .. " loads with the ndgui-lib table" .. (ok and "" or (": " .. tostring(err))))
+end
+do
+  local xml = io.open(addons .. "/ndgui-market/content.xml", "rb")
+  check(xml ~= nil, "ndgui-market ships content.xml")
+  if xml then
+    local body = xml:read("a"); xml:close()
+    check(not body:find("<TabButton", 1, true), "market tabs are Buttons, not engine TabButtons")
+    check(body:find('name="tab_browse"', 1, true) and body:find("btn22_raised_left.png", 1, true),
+      "market Buy tab uses ndGUI button chrome")
+    check(not body:find("GFX_GUI_TAB_BORDER", 1, true), "market tab frame does not use the stock tab border")
+    check(not body:find('layout_borders="Rect(0,0,-6,0)"', 1, true), "market tabs do not overlap")
+    check(body:find('layout_borders="Rect(0,0,4,0)"', 1, true), "market tabs keep a gap between buttons")
+  end
+  local inset = 0
+  for _, name in ipairs({
+    "browse.xml", "sell.xml", "orders.xml", "workorders.xml", "history.xml",
+    "carried.xml", "filters.xml", "content.xml", "order_progress.xml",
+  }) do
+    local file = io.open(addons .. "/ndgui-market/" .. name, "rb")
+    check(file ~= nil, "ndgui-market ships " .. name)
+    if file then
+      local xml = file:read("a"); file:close()
+      if xml:find("GFX_GUI_INSET", 1, true) then inset = inset + 1 end
+      check(not xml:find("GFX_GUI_INSET", 1, true), name .. " has no stock inset frame")
+      check(not xml:find("<PowerBar", 1, true), name .. " has no stock PowerBar")
+      check(not xml:find('button_style="select"', 1, true), name .. " has no stock select button")
+      check(not xml:find('color="FFFFFF"', 1, true), name .. " does not use stock white text")
+      check(not xml:find('color="B4C4C8"', 1, true), name .. " does not use stock grey text")
+    end
+  end
+  local browse = io.open(addons .. "/ndgui-market/browse.xml", "rb")
+  if browse then
+    local xml = browse:read("a"); browse:close()
+    check(xml:find('fill_color="0xFF3D6F9A"', 1, true), "market panels use the ndGUI frame")
+    check(not xml:find("chrome/plate.png", 1, true), "market panels do not stretch the plate bitmap")
+    check(xml:find('name="ndgui_input"', 1, true), "market search fields use the ndGUI input plate")
+    check(xml:find('name="tree"', 1, true) and xml:find('layout_borders="Rect(4,4,4,4)"', 1, true),
+      "market table hosts sit inside the frame")
+  end
+  local filters = io.open(addons .. "/ndgui-market/filters.xml", "rb")
+  if filters then
+    local xml = filters:read("a"); filters:close()
+    check(xml:find("btn26_raised_left.png", 1, true), "market filter dropdowns use ndGUI button chrome")
+  end
+  local main = io.open(addons .. "/ndgui-market/main.lua", "rb")
+  if main then
+    local lua = main:read("a"); main:close()
+    check(lua:find("tabs_width, bar_controls, status_lines, line_fill = 504", 1, true),
+      "market tab row budgets the padded tab widths")
+    check(lua:find("ui.visible(cell.well, not day)", 1, true),
+      "market history date rows hide the item well")
+  end
+  local history = io.open(addons .. "/ndgui-market/history.xml", "rb")
+  if history then
+    local xml = history:read("a"); history:close()
+    check(xml:find('name="history_table"', 1, true) and xml:find('layout_borders="Rect(4,4,4,4)"', 1, true),
+      "market history table sits inside the frame")
+    check(not xml:find("chrome/plate.png", 1, true), "market history does not stretch the plate bitmap")
+  end
+end
+do
+  local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+  local ok, err = pcall(H.load_package, "ndgui-knowledge")
+  check(ok, "ndgui-knowledge loads" .. (ok and "" or (": " .. tostring(err))))
+  if ok then
+    check(role(H, "prk.knowledge"), "ndgui-knowledge declares prk.knowledge")
+    local applied, apply_err = pcall(H.env.knowledge_apply, {}, 9)
+    check(applied, "knowledge_apply runs" .. (applied and "" or (": " .. tostring(apply_err))))
+  end
 end
 do
   local manifest = io.open(addons .. "/ndgui-nano-programs/package.xml")
@@ -913,6 +1005,42 @@ do
         local t5 = Table.create({ host = host, columns = cols, binding = function(e) return 1 end, preference = "t" })
         check(t5.column_order[1] == 2 and t5.column_order[2] == 1 and (prefs["t.col_order"] or "") == "",
           "old ndGUI column order migrates (" .. tostring(t5.column_order[1]) .. "," .. tostring(t5.column_order[2]) .. ")")
+        -- Slot and Profession: off until this window's saved columns name them, then the toggle sticks
+        local quiet_cols = {
+          { id = "name", title = "Name", width = 100, text = function(e) return e end, value = function(e) return e end },
+          { id = "slot", title = "Slot", width = 40, starts_hidden = true, text = function(e) return e end,
+            value = function(e) return e end },
+        }
+        local q = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q:shown(1) and not q:shown(2), "a starts_hidden column is off on a new window")
+        check(arrays["q.col_hidden"] == "4:slot" and arrays["q.col_id"] == "4:slot",
+          "the first open records the hide and the id (" .. tostring(arrays["q.col_hidden"]) .. ", " .. tostring(arrays["q.col_id"]) .. ")")
+        q:toggle_column(2)
+        check(q:shown(2) and (arrays["q.col_hidden"] or "") == "", "showing the column clears the hide")
+        local q2 = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q2:shown(2), "a window that showed the column keeps it")
+        arrays["q.col_id"] = "4:name4:slot"
+        arrays["q.col_width"] = "3:1002:40"
+        arrays["q.col_hidden"] = ""
+        local q3 = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q3:shown(2) and arrays["q.col_hidden"] == "", "a saved column stays shown")
+        arrays["q.col_id"] = "4:name"
+        arrays["q.col_width"] = "3:100"
+        arrays["q.col_hidden"] = ""
+        local q4 = Table.create({ host = host, columns = quiet_cols, binding = function(e) return 1 end, preference = "q" })
+        check(not q4:shown(2) and arrays["q.col_hidden"] == "4:slot" and arrays["q.col_id"] == "4:name4:slot",
+          "an older layout hides the new column once (" .. tostring(arrays["q.col_id"]) .. ")")
+        arrays["q.col_id"] = "4:name4:slot"
+        arrays["q.col_width"] = "3:1002:48"
+        arrays["q.col_hidden"] = "4:slot"
+        local wide_cols = {
+          { id = "name", title = "Name", width = 100, text = function(e) return e end, value = function(e) return e end },
+          { id = "slot", title = "Slot", width = 140, minimum = 72, starts_hidden = true, text = function(e) return e end,
+            value = function(e) return e end },
+        }
+        local q5 = Table.create({ host = host, columns = wide_cols, binding = function(e) return 1 end, preference = "q" })
+        check(q5.widths[2] == 140 and arrays["q.col_width"] == "3:1003:140",
+          "a saved Slot width of 48 widens for the slot name (" .. tostring(q5.widths[2]) .. ", " .. tostring(arrays["q.col_width"]) .. ")")
       end
     end
   end
@@ -1053,6 +1181,27 @@ do
     check(pan and math.abs(pan[1] - 150) < 0.001 and math.abs(pan[2] - 80) < 0.001,
       "planet_map_zoom holds the cursor point (" .. (pan and (pan[1] .. "," .. pan[2]) or "none") .. ")")
     check((texts.ndplanet_zoom or "") == "2/3", "zoom readout follows the gesture (" .. tostring(texts.ndplanet_zoom) .. ")")
+    local status = "updating"
+    env.game.planet_map.weather_status = function() return status end
+    local published = {}
+    env.ui.publish = function(name, value) published[name] = value end
+    local weather_cb
+    for i = #H.menu_items, 1, -1 do
+      if H.menu_items[i].label == "Weather" then weather_cb = H.menu_items[i].cb break end
+    end
+    check(type(weather_cb) == "function", "planet map menu has Weather")
+    local legend = H.find(H.root, "planet_weather_legend")
+    check(legend and legend.visible == false, "weather legend starts hidden")
+    weather_cb()
+    check(published.weather == "true", "Weather publishes the overlay on (" .. tostring(published.weather) .. ")")
+    check(legend.visible == true, "Weather shows the legend")
+    env.planet_map_update(1, 3)
+    check(texts.planet_weather_legend == "Reading world weather…", "weather legend reads the world (" .. tostring(texts.planet_weather_legend) .. ")")
+    status = "showing"
+    env.planet_map_update(1, 3)
+    check(texts.planet_weather_legend == "Rain  ·  Storms  ·  Wind →", "showing weather names rain, storms and wind (" .. tostring(texts.planet_weather_legend) .. ")")
+    weather_cb()
+    check(published.weather == "false" and legend.visible == false, "Weather publishes the overlay off")
     calls = { pcall(env.planet_map_context, 10, 10, 0) }
     check(calls[1], "planet_map_context runs" .. (calls[1] and "" or (": " .. tostring(calls[2]))))
     for k in pairs(env.PlanetSpriteRejected) do env.PlanetSpriteRejected[k] = nil end
@@ -1721,6 +1870,17 @@ do
   })
   local restarted = NW.settle(held, 1400, 1800, recast)
   check(math.abs(restarted.remaining - 4) < 1e-9, "a recast is allowed to fill the bar again")
+  local rest, red, white = "#E6EEF5", "#E0503C", "#FFFFFF"
+  check(NW.time_color(math.huge, 0) == rest and NW.time_color(31, 0) == rest,
+    "the timer stays the normal colour past 30 s")
+  check(NW.time_color(30, 0) == red and NW.time_color(30, 500) == white and NW.time_color(30, 1000) == red
+    and NW.time_color(10.1, 250) == red and NW.time_color(10.1, 750) == white,
+    "from 30 s the timer alternates red and white each half second")
+  check(NW.time_color(10, 0) == red and NW.time_color(10, 250) == white and NW.time_color(10, 500) == red
+    and NW.time_color(5.1, 250) == white,
+    "from 10 s the timer alternates every quarter second")
+  check(NW.time_color(5, 0) == red and NW.time_color(5, 250) == red and NW.time_color(0, 500) == red,
+    "the last 5 s stay solid red")
   check(NW.offers_cancel(long) and not NW.offers_cancel(debuff), "cancel is offered only for a removable buff")
   local actions = {}
   local raw_action = H.env.ui.action

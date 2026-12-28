@@ -34,6 +34,9 @@ ROLES = {
     "Trade": ("prk.trade", "Trade"),
     "Tradeskills": ("prk.tradeskills", "Tradeskills"),
     "Wear": ("prk.wear", "Wear"),
+    "Research": ("prk.research", "Research"),
+    "TeamSearch": ("prk.team-search", "Team Search"),
+    "Knowledge": ("prk.knowledge", "Knowledge"),
 }
 
 # Packages ndGUI owns by hand (never overwritten by this script).
@@ -46,7 +49,7 @@ GRID = 'ui.require("notum.ndgui-lib/grid")  -- snap to grid while moving/resizin
 # Packages whose cells are stacked wells (ndgui_slotcell): bind via slot_cells, not icon_grid.
 # Wear keeps core.icon_grid; it passes the named wear_slot_* views directly.
 SLOT_CELLS = {
-    "Actions", "Inventory", "Market", "NanoPrograms", "NpcChat", "Trade",
+    "Actions", "Inventory", "Knowledge", "Market", "NanoPrograms", "NpcChat", "Trade",
 }
 ICON_GRID = 'ui.require("core.icon_grid")'
 SLOT_CELLS_REQ = 'ui.require("notum.ndgui-lib/slot_cells")'
@@ -146,8 +149,9 @@ def special(src, ddir):
                 '\tentries, occupied, cell_of = snapshot, {}, {}\n', "Inventory/main.lua")
     code = must(code, '\tgame.inventory.search_edited(value)\n',
                 '\tgame.inventory.search_edited(value)\n\tpcall(AltItems.search, value)\n', "Inventory/main.lua")
-    # List column. The game does not send a profession; profession.lua (generated) looks it up
-    # by item name so nanos in a bank can be sorted. Click the header, or Auto arrange.
+    # List columns. Profession and Slot are name lookups (profession.lua, slot.lua):
+    # InventorySlot has neither field. Both start hidden. Click the header, or Auto
+    # arrange, once the column is shown.
     code = must(
         code,
         "\t\t\tvalue = function(entry)\n"
@@ -161,10 +165,24 @@ def special(src, ddir):
         "\t\t\tend,\n"
         "\t\t},\n"
         "\t\t{\n"
+        "\t\t\tid = \"slot\",\n"
+        "\t\t\ttitle = \"Slot\",\n"
+        "\t\t\twidth = 140,\n"
+        "\t\t\tminimum = 72,\n"
+        "\t\t\tstarts_hidden = true,\n"
+        "\t\t\ttext = function(entry)\n"
+        "\t\t\t\treturn ItemSlot.of(entry.name, entry.quality)\n"
+        "\t\t\tend,\n"
+        "\t\t\tvalue = function(entry)\n"
+        "\t\t\t\treturn ItemSlot.key(entry.name, entry.quality)\n"
+        "\t\t\tend,\n"
+        "\t\t},\n"
+        "\t\t{\n"
         "\t\t\tid = \"profession\",\n"
         "\t\t\ttitle = \"Profession\",\n"
         "\t\t\twidth = 110,\n"
         "\t\t\tminimum = 72,\n"
+        "\t\t\tstarts_hidden = true,\n"
         "\t\t\ttext = function(entry)\n"
         "\t\t\t\treturn ItemProfession.of(entry.name, entry.quality)\n"
         "\t\t\tend,\n"
@@ -180,6 +198,10 @@ def special(src, ddir):
     if not os.path.isfile(data):
         raise SystemExit("Inventory: missing " + data + " (run tools/gen_item_profession.py)")
     shutil.copyfile(data, os.path.join(ddir, "profession.lua"))
+    slots = os.path.join(HERE, "..", "data", "item_slot.lua")
+    if not os.path.isfile(slots):
+        raise SystemExit("Inventory: missing " + slots + " (run tools/gen_item_slot.py)")
+    shutil.copyfile(slots, os.path.join(ddir, "slot.lua"))
     open(path, "w", encoding="utf-8", newline="\n").write(code)
 
 
@@ -448,62 +470,240 @@ def fork(src, role, title):
                 'slot_gfx="" icon_inset="4" icon_inset_y="5" icon_fit="cover" overlay_inset="3" />\n'
                 "  </View>\n</root>\n"
             )
-        if src == "Market" and fn == "main.lua":
-            # ui.visible on these Buttons hides the label and leaves the frame. Confirm
-            # and Keep start hidden, and the visibility hook never sees that frame:
-            # ui.find from inside the frame does not return the button. Record the
-            # frames under the order panel, in content.xml order, and show both.
+        if src == "Market" and fn == "orders.lua":
+            # ui.visible on a wrapped Button hides the label and leaves the frame.
+            # Confirm and Keep start hidden. Record wraps in orders.xml order.
             code = must(
                 code,
-                "local function view(name)\n"
-                "\treturn ui.find(content, name)\n"
-                "end\n",
-                "local function view(name)\n"
-                "\treturn ui.find(content, name)\n"
-                "end\n"
-                "local show_order_button = ui.require(\"notum.ndgui-lib/button\").sync_named(content, view(\"order_selection\"), {\n"
-                "\t\"collect_order\", \"cancel_order\", \"confirm_cancel\", \"keep_order\",\n"
-                "\t\"order_details_button\", \"order_depth_button\", \"reprice_order\",\n"
-                "})\n",
-                "Market/main.lua",
+                "\t\tui.add(options.view(\"orders_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"orders_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_order_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"collect_credits_button\", \"filter_all\", \"filter_buying\", \"filter_selling\",\n"
+                "\t\t\t\"filter_ready\", \"filter_attention\", \"match_best\", \"reprice_order\",\n"
+                "\t\t\t\"cancel_order\", \"confirm_cancel\", \"keep_order\",\n"
+                "\t\t})\n",
+                "Market/orders.lua",
             )
-            for old, new in (
-                (
-                    "\tui.visible(view(\"confirm_cancel\"), false)\n"
-                    "\tui.visible(view(\"keep_order\"), false)\n"
-                    "\tui.visible(view(\"cancel_order\"), true)\n",
-                    "\tshow_order_button(\"confirm_cancel\", false)\n"
-                    "\tshow_order_button(\"keep_order\", false)\n"
-                    "\tshow_order_button(\"cancel_order\", true)\n",
-                ),
-                (
-                    "\tui.visible(view(\"cancel_order\"), false)\n"
-                    "\tui.visible(view(\"confirm_cancel\"), true)\n"
-                    "\tui.visible(view(\"keep_order\"), true)\n",
-                    "\tshow_order_button(\"cancel_order\", false)\n"
-                    "\tshow_order_button(\"confirm_cancel\", true)\n"
-                    "\tshow_order_button(\"keep_order\", true)\n",
-                ),
-                (
-                    "\tui.visible(view(\"cancel_order\"), true)\n"
-                    "\tui.visible(view(\"confirm_cancel\"), false)\n"
-                    "\tui.visible(view(\"keep_order\"), false)\n",
-                    "\tshow_order_button(\"cancel_order\", true)\n"
-                    "\tshow_order_button(\"confirm_cancel\", false)\n"
-                    "\tshow_order_button(\"keep_order\", false)\n",
-                ),
-            ):
-                code = must(code, old, new, "Market/main.lua")
             code = must(
                 code,
-                "\t\tui.visible(view(\"cancel_order\"), true)\n"
-                "\t\tui.visible(view(\"confirm_cancel\"), false)\n"
-                "\t\tui.visible(view(\"keep_order\"), false)\n",
-                "\t\tshow_order_button(\"cancel_order\", true)\n"
-                "\t\tshow_order_button(\"confirm_cancel\", false)\n"
-                "\t\tshow_order_button(\"keep_order\", false)\n",
-                "Market/main.lua",
+                "\t\t\tui.visible(view(\"cancel_order\"), open and not confirming)\n"
+                "\t\t\tui.visible(view(\"confirm_cancel\"), self.confirming)\n"
+                "\t\t\tui.visible(view(\"keep_order\"), self.confirming)\n",
+                "\t\t\tshow_order_button(\"cancel_order\", open and not confirming)\n"
+                "\t\t\tshow_order_button(\"confirm_cancel\", self.confirming)\n"
+                "\t\t\tshow_order_button(\"keep_order\", self.confirming)\n",
+                "Market/orders.lua",
             )
+        if src == "Market" and fn == "browse.lua":
+            code = must(
+                code,
+                "\t\tui.add(options.view(\"browse_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"browse_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_browse_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"search_button\", \"filters_button\", \"save_search_button\", \"forget_search_button\",\n"
+                "\t\t\t\"save_search\", \"save_cancel\", \"previous_button\", \"next_button\", \"item_info\",\n"
+                "\t\t\t\"mode_now\", \"mode_order\", \"buy_now_button\", \"price_down\", \"price_up\",\n"
+                "\t\t\t\"place_order_button\",\n"
+                "\t\t})\n",
+                "Market/browse.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"save_search_button\"), not saved)\n"
+                "\t\t\tui.visible(view(\"forget_search_button\"), saved)\n",
+                "\t\t\tshow_browse_button(\"save_search_button\", not saved)\n"
+                "\t\t\tshow_browse_button(\"forget_search_button\", saved)\n",
+                "Market/browse.lua",
+            )
+        if src == "Market" and fn == "history.lua":
+            code = must(
+                code,
+                "\t\tui.add(options.view(\"history_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"history_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_history_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"history_filter_all\", \"history_filter_sales\", \"history_filter_purchases\",\n"
+                "\t\t\t\"history_filter_orders\", \"history_filter_work\", \"history_filter_collected\",\n"
+                "\t\t\t\"history_search_button\", \"history_collect\", \"history_sell\", \"history_market\",\n"
+                "\t\t})\n",
+                "Market/history.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"history_collect\"), false)\n"
+                "\t\t\tui.visible(view(\"history_sell\"), selling[entry.kind] == true)\n",
+                "\t\t\tshow_history_button(\"history_collect\", false)\n"
+                "\t\t\tshow_history_button(\"history_sell\", selling[entry.kind] == true)\n",
+                "Market/history.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"history_collect\"), order.collectable)\n",
+                "\t\t\tshow_history_button(\"history_collect\", order.collectable)\n",
+                "Market/history.lua",
+            )
+        if src == "Market" and fn == "workorders.lua":
+            code = must(
+                code,
+                "\t\tui.add(options.view(\"work_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n",
+                "\t\tui.add(options.view(\"work_page\"), root)\n"
+                "\t\tlocal function view(name)\n"
+                "\t\t\treturn ui.find(root, name)\n"
+                "\t\tend\n"
+                "\t\tlocal show_work_button = ui.require(\"notum.ndgui-lib/button\").sync_named(root, root, {\n"
+                "\t\t\t\"work_jobs_button\", \"work_mine_button\", \"work_new_button\", \"work_near_button\",\n"
+                "\t\t\t\"work_complete\", \"work_reward_low\", \"work_reward_middle\", \"work_reward_high\",\n"
+                "\t\t\t\"work_post\",\n"
+                "\t\t})\n",
+                "Market/workorders.lua",
+            )
+            code = must(
+                code,
+                "\t\t\tui.visible(view(\"work_near_button\"), near > 0)\n",
+                "\t\t\tshow_work_button(\"work_near_button\", near > 0)\n",
+                "Market/workorders.lua",
+            )
+            code = must(
+                code,
+                "\t\t\t\tfor _, name in ipairs({ \"low\", \"middle\", \"high\" }) do ui.visible(view(\"work_reward_\" .. name), false) end\n",
+                "\t\t\t\tfor _, name in ipairs({ \"low\", \"middle\", \"high\" }) do show_work_button(\"work_reward_\" .. name, false) end\n",
+                "Market/workorders.lua",
+            )
+            code = must(
+                code,
+                "\t\t\t\tui.visible(view(\"work_reward_\" .. name), order.recent_jobs > 0 and (name == \"middle\" or order.recent_low ~= order.recent_high))\n",
+                "\t\t\t\tshow_work_button(\"work_reward_\" .. name, order.recent_jobs > 0 and (name == \"middle\" or order.recent_low ~= order.recent_high))\n",
+                "Market/workorders.lua",
+            )
+        if src == "Market":
+            # Stock Market Lua paints with the client palette. Match the DarkTech text colours.
+            code = (
+                code.replace("#FFFFFF", "#C5D7E6")
+                .replace("#B4C4C8", "#7F9BB0")
+                .replace("#FFFFCC", "#C6A24E")
+            )
+            if fn == "main.lua":
+                code = must(
+                    code,
+                    "local tabs_width, bar_controls, status_lines, line_fill = 464, 214, 2, 0.88\n",
+                    "local tabs_width, bar_controls, status_lines, line_fill = 504, 214, 2, 0.88\n",
+                    "Market/main.lua tabs_width",
+                )
+                code = must(
+                    code,
+                    "\t\tcreate = function(cell)\n"
+                    "\t\t\tcell.image = ui.find(cell.root, \"item_icon\")\n"
+                    "\t\tend,\n"
+                    "\t\tupdate = function(cell, entry)\n"
+                    "\t\t\tui.icon(cell.image, entry and entry.icon or 0)\n"
+                    "\t\t\tui.content(cell.image, entry ~= nil and entry.icon ~= 0)\n"
+                    "\t\tend,\n",
+                    "\t\tcreate = function(cell)\n"
+                    "\t\t\tcell.image = ui.find(cell.root, \"item_icon\")\n"
+                    "\t\t\tcell.well = ui.find(cell.root, \"ndgui_slotcell\")\n"
+                    "\t\tend,\n"
+                    "\t\tupdate = function(cell, entry)\n"
+                    "\t\t\tlocal day = entry ~= nil and entry.day_row\n"
+                    "\t\t\tif cell.well then ui.visible(cell.well, not day) end\n"
+                    "\t\t\tui.icon(cell.image, entry and entry.icon or 0)\n"
+                    "\t\t\tui.content(cell.image, entry ~= nil and entry.icon ~= 0 and not day)\n"
+                    "\t\tend,\n",
+                    "Market/main.lua icon_column",
+                )
+            fill_bar = (
+                "\tlocal function fill_bar(bar, fraction)\n"
+                "\t\tlocal width = ui.parent_width(bar)\n"
+                "\t\tif not width or width < 1 then width = ui.desired_width(bar) end\n"
+                "\t\tif not width or width < 1 then width = 96 end\n"
+                "\t\tlocal height = ui.parent_height(bar)\n"
+                "\t\tif not height or height < 1 then height = 12 end\n"
+                "\t\tui.size(bar, math.max(0, math.floor(width * fraction + 0.5)), height)\n"
+                "\tend\n"
+            )
+            if fn == "filters.lua":
+                code = must(
+                    code,
+                    "\t\tlocal function field(key)\n"
+                    "\t\t\treturn ui.find(root, \"filter_\" .. key)\n"
+                    "\t\tend\n",
+                    "\t\tlocal function field(key)\n"
+                    "\t\t\treturn ui.find(root, \"filter_\" .. key)\n"
+                    "\t\tend\n"
+                    "\t\tfor _, key in ipairs({ \"profession\", \"faction\", \"profession_items\", \"sort\", \"sub\", \"hands\", \"damage\", \"stat\" }) do\n"
+                    "\t\t\tui.on_click(field(key), function()\n"
+                    "\t\t\t\tui.menu.show(field(key))\n"
+                    "\t\t\tend)\n"
+                    "\t\tend\n",
+                    "Market/filters.lua",
+                )
+            if fn == "history.lua":
+                code = must(
+                    code,
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n",
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n"
+                    "\t\tui.on_click(view(\"history_period\"), function()\n"
+                    "\t\t\tui.menu.show(view(\"history_period\"))\n"
+                    "\t\tend)\n",
+                    "Market/history.lua",
+                )
+            if fn == "workorders.lua":
+                code = must(
+                    code,
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n",
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n"
+                    + fill_bar
+                    + "\t\tui.on_click(view(\"work_skill\"), function()\n"
+                    "\t\t\tui.menu.show(view(\"work_skill\"))\n"
+                    "\t\tend)\n",
+                    "Market/workorders.lua",
+                )
+                code = must(
+                    code,
+                    "\t\t\tui.progress(view(\"work_quota_bar\"), self.limit > 0 and math.min(1, self.completed / self.limit) or 0)\n",
+                    "\t\t\tfill_bar(view(\"work_quota_bar\"), self.limit > 0 and math.min(1, self.completed / self.limit) or 0)\n",
+                    "Market/workorders.lua quota",
+                )
+            if fn == "orders.lua":
+                code = must(
+                    code,
+                    "\t\tlocal credits, quality = options.credits, options.quality\n",
+                    "\t\tlocal credits, quality = options.credits, options.quality\n" + fill_bar,
+                    "Market/orders.lua fill_bar",
+                )
+                code = must(
+                    code,
+                    "\t\t\t\t\tui.progress(cell.bar, entry.quantity > 0 and filled / entry.quantity or 0)\n",
+                    "\t\t\t\t\tfill_bar(cell.bar, entry.quantity > 0 and filled / entry.quantity or 0)\n",
+                    "Market/orders.lua progress",
+                )
         if src == "Achievements" and fn == first_script:
             # subcategory.xml is only the button. square_buttons wraps it, so ui.load
             # returns the frame. Text, clicks, and the check hit the button; the
@@ -552,6 +752,7 @@ def fork(src, role, title):
         except ValueError:
             raise SystemExit("Inventory: main.lua script missing from the manifest")
         lines.insert(at, '  <Script src="profession.lua" />')
+        lines.insert(at + 1, '  <Script src="slot.lua" />')
     lines.append("</Package>")
     open(os.path.join(ddir, "package.xml"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     return dest_name, creates

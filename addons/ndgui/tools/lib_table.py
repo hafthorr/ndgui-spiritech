@@ -5,7 +5,9 @@ Since client 0.3 Core moves and hides columns itself (drag a header, or right-cl
 show + Move Left / Move Right; order and widths in <preference>.col_id / .col_width, hidden ones in
 .col_hidden), but only for tables that pass column_menu (Inventory, bank, bags). This build turns that
 on for every table, and carries over what older ndGUI saved: hidden ids as ",id,id," text (0.2.9 and
-older) and the column order as <preference>.col_order (0.2.x). Every ndgui-* package that used
+older) and the column order as <preference>.col_order (0.2.x). A column with starts_hidden is off
+until that window's saved columns already name it; the id is stored so turning it on stays on.
+Every ndgui-* package that used
 ui.require("core.table") is pointed at ui.require("notum.ndgui-lib/table") (fork_windows.py /
 fork_hud.py do the same on regeneration). Re-run after a client update.
 """
@@ -65,6 +67,47 @@ MIGRATE = '''	-- ndGUI: settings saved by older ndGUI, rewritten once in the sto
 			pcall(Preferences.write_array, key .. ".col_width", new_widths, "float")
 			pcall(ui.preference.write, key .. ".col_order", "", "text")
 		end
+	end
+
+	-- Off until this window's saved columns name it. The id is stored in col_id so a later show
+	-- is not treated as a first open and hidden again.
+	function Table:quiet_columns(ids, widths)
+		local named = {}
+		for _, id in ipairs(ids) do
+			named[id] = true
+		end
+		local hidden = Preferences.read_array(self.preference .. ".col_hidden", "text")
+		for _, id in ipairs(hidden) do
+			named[id] = true
+		end
+		local fresh = false
+		for _, column in ipairs(self.columns) do
+			if column.starts_hidden and column.title ~= "" and not named[column.id] then
+				hidden[#hidden + 1] = column.id
+				ids[#ids + 1] = column.id
+				widths[#widths + 1] = column.width
+				named[column.id] = true
+				fresh = true
+			end
+		end
+		-- The numeric Slot column saved width 48. Names need the new default.
+		local widened = false
+		for index, id in ipairs(ids) do
+			if id == "slot" and widths[index] == 48 then
+				for _, column in ipairs(self.columns) do
+					if column.id == "slot" and (column.width or 0) > 48 then
+						widths[index] = column.width
+						widened = true
+					end
+				end
+			end
+		end
+		if fresh or widened then
+			Preferences.write_array(self.preference .. ".col_hidden", hidden, "text")
+			Preferences.write_array(self.preference .. ".col_id", ids, "text")
+			Preferences.write_array(self.preference .. ".col_width", widths, "float")
+		end
+		return ids, widths
 	end
 
 	function Table.create(options)
@@ -348,6 +391,20 @@ def build():
             raise SystemExit("Core/table.lua is not the shape this ndGUI expects (" + needed.strip().splitlines()[0] +
                              "). Update the game first; if it is up to date, this ndGUI needs an update.")
     body = body.replace(anchor, MIGRATE)
+    quiet_old = "\t\tself:restore_order(options.column_menu and ids or {})\n"
+    quiet_new = (
+        "\t\tif options.column_menu then\n"
+        "\t\t\tids, widths = self:quiet_columns(ids, widths)\n"
+        "\t\t\tsaved = {}\n"
+        "\t\t\tfor index, id in ipairs(ids) do\n"
+        "\t\t\t\tsaved[id] = widths[index]\n"
+        "\t\t\tend\n"
+        "\t\tend\n"
+        + quiet_old
+    )
+    if body.count(quiet_old) != 1:
+        raise SystemExit("Core/table.lua is not the shape this ndGUI expects (restore_order).")
+    body = body.replace(quiet_old, quiet_new)
     show_at = "\tfunction Table:show(entries, ordered)\n"
     for old, new, label in (
         (ORDERED_OLD, ORDERED_NEW, "ordered"),

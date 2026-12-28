@@ -1,5 +1,147 @@
 # Progress
 
+## GMI tab gap, thin frames, date-row wells (2026-12-27)
+
+The History screenshot showed three layout faults after the full Market restyle. Stock TabButtons overlapped by 6 px; the wrapped ndGUI tabs kept that overlap, so the square buttons collided. `skin_market_tabs` now puts 4 px between tabs, and `main.lua` budgets 504 px for the row. `chrome/plate.png` is 128x32 with a 2 px border. Stretching it across a panel scaled that border with the panel, so large frames grew a thick pale band that crossed labels and buttons. Market insets and inputs now draw a 2 px fill-colour frame (`3D6F9A` / `1C3248` / `0E141B`) and keep 4 px of inner padding. Empty table hosts keep the Lua name on the inset inner view. History date rows still used `icon.xml`, so the ndGUI well showed on the short day band. `icon_column` now hides that well when `entry.day_row` is set. Stock date rows used `slot_gfx=""`, so the well was less obvious there.
+
+`lua5.4 tests/test_providers.lua` checks the tab gap, the 504 px budget, the fill-colour frames, the inset table hosts, and the date-row well hide. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Dev client: `notum.ndgui-market` matches the tree (`version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. The window was not opened in game. Not landed.
+
+## Perk train/remove popups are native confirmations (2026-12-27)
+
+The Perk Window is replaceable (`prk.perks`) and ndGUI already provides it. Train and remove popups are not part of that package. Stock and ndGUI Perks Lua only bind `game.perks.train` and `game.perks.remove`. The client docs describe both as native validation and confirmation. Client strings "Are you sure you want to train the" and "Are you sure you want to remove the" sit in the same table as the trade confirmation. Native `UI/Layouts/Confirmation.xml` draws that dialog, with its own stock window chrome. Marketplace packages cannot replace Layouts, and there is no confirmation role. The player zip already patches Confirmation.xml buttons; this Linux client is packages-only, so that layout is still stock. Question.xml is a separate FrameShell dialog.
+
+## GMI restyled as one Market pass (2026-12-27)
+
+The user asked for the whole Global Market Interface, not another tab-only fix. `square_buttons.skin_market` now restyles every Market XML file: `GFX_GUI_INSET` frames become DarkTech plates, select dropdowns become wrapped buttons, TextInputViews sit in input plates with the engine border off, PowerBars become ndGUI track and fill, and stock white/grey/cream text becomes `C5D7E6` / `7F9BB0` / `C6A24E`. `fork_windows.py` recolours Market Lua the same way, opens the filter, History period, and Work skill menus on click, and sizes the bar fills instead of calling `ui.progress`. Names stay so the stock callbacks still find the views. Ask, bid, good, and bad colours stay, because they mark the two sides of the book.
+
+Lists still load Core `table.xml` through `ui.shared_layout`. Marketplace packages cannot replace that header. Engine scrollbars are the same Core chrome other ndGUI tables use.
+
+`lua5.4 tests/test_providers.lua` checks the live Market layouts have no inset, PowerBar, select button, or stock white/grey text, and that panels, inputs, and filter dropdowns use ndGUI chrome. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Dev client: `notum.ndgui-market` matches the tree (`version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. Two clients started at 15:40, so the window was not opened in game. Not landed.
+
+## GMI visual audit (2026-12-27)
+
+Checked every Market XML and Lua file on the tree and on `notum.ndgui-market`. Window chrome, page tabs, labelled buttons, and named item wells are ndGUI. Still stock on the live pages: 26 `GFX_GUI_INSET` frames, 10 `button_style="select"` dropdowns, 2 PowerBars (`GFX_GUI_HOR_BAR_*`), engine TextInputViews, and stock text colours (`FFFFFF`, `B4C4C8`). `research.xml` has 9 more insets; Market `package.xml` does not load `research.lua`. `bag_icon` is 20 px, so the slot wrap skips it (`slot_gfx=""`). Tables use Core `table.xml` via `ui.shared_layout`; marketplace packages cannot replace that header. Running clients started at 15:40, before the tab copy, so they still have the previous Market until restart. No restyle in this pass.
+
+## Market tabs still stock (2026-12-27)
+
+GMI loaded after the 0.3.23 regen, but `content.xml` still had engine `TabButton`s and a `GFX_GUI_TAB_BORDER` frame. Those draw the client tab atlas. Marketplace packages cannot replace that atlas. `square_buttons.skin_market_tabs` now turns the five tabs into Buttons, the wrap pass draws `btn22` chrome, and `tab_frame` is a DarkTech fill. Names stay `tab_*`. The -6 px overlap stays so `tabs_width` 464 in `main.lua` still matches. Inset panels and stock text colours are unchanged; Trade and Skills still use those too.
+
+`lua5.4 tests/test_providers.lua` checks Market content has no TabButton and no stock tab border. Dev client: `notum.ndgui-market` matches the tree (`version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. Not landed.
+
+## Loot Roll, Team Search, Knowledge, Telegraph (2026-12-27)
+
+`fork_windows.py` now generates Team Search and Knowledge. `fork_hud.py` now generates Loot Roll and Telegraph. Loot Roll cards use the ndGUI glass and edges in place of the stock window borders. Knowledge cells are stacked wells named `ndgui_slot`, and Knowledge loads `slot_cells`. Control Center requires `prk.knowledge` and binds the minibar Knowledge button, which stock already does. The ndGUI minibar had left that button disabled.
+
+Generated folders are gitignored. `lua5.4 tests/test_providers.lua` loads all four packages, runs `loot_roll_apply`, `telegraph_apply`, and `knowledge_apply`, and checks the ten minibar buttons. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass.
+
+Dev client: `notum.ndgui-loot-roll`, `notum.ndgui-team-search`, `notum.ndgui-knowledge`, and `notum.ndgui-telegraph` are installed (`version="0.4.10"` `apiVersion="0.2.0"`). Control Center `main.lua` and `minibar.xml` match the tree. Prefs have no provider keys for the four new roles, so Options must select them. `Client.xml` was not touched. Restart to load them. Two clients were already running, so the windows were not opened in game. Landed.
+
+## Client 0.3.23: Market regenerated; Research menu opens the window (2026-12-27)
+
+Launcher patched the dev client 0.3.22 to 0.3.23 at 14:59 (`spiritech.version.txt` is `0.3.23`, addon API still 0.2.0). After the patch, `notum.ndgui-market` failed at login with `Unknown market input` because it still registered the 0.3.22 field names. Achievements is still ignored: unsupported role. That line is in every 0.3.23 login log.
+
+GMI was regenerated from 0.3.23 stock. `fork_windows.py` now patches `orders.lua`, `browse.lua`, `history.lua`, and `workorders.lua` so wrapped buttons that start hidden, or that Lua later hides, show and hide the chrome with the label. `slot_cells.lua` now carries `glow`, `unready`, and `presented`, which 0.3.23 inventory, trade, wear, and Market carried cells use. `lib_table.py` rebuilt `table.lua` from the 0.3.23 Core table, including `presented`. Nano Programs was regenerated too, so the docked grid reserves the scrollbar. Generated packages were copied onto the live client as `notum.ndgui-*`. `Client.xml` was not touched. Restart to load them. In-game GMI was not opened this session: two clients were already running.
+
+Research is a stock window (`UI/Packages/Research`, `game.research`, `research_apply`). ndGUI Control Center now requires `prk.research` and opens that window from Character, Research. The generated `notum.ndgui-research` package is on the client. Prefs have no Research provider key, so the built-in window stays selected until Options offers the role. Whether addons may provide `prk.research` is unknown until the next launch log. Help still lists SHIFT+O; that hotkey was not checked in game. Keep Research out of player notes.
+
+`lua5.4 tests/test_providers.lua`, `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` all pass from the staged 0.3.23 generate. Character menu lists Research. Market loads with the ndgui-lib table.
+
+Trade confirmation is native `UI/Layouts/Confirmation.xml` (`UiConfirmation`). The client string is "Are you sure you want to complete this trade". Marketplace packages cannot replace Layouts. Question, Prompt, and TimedPrompt are native content inside built-in FrameShell, which has no addon role. Addon-replaceable windows ndGUI still leaves stock: Loot Roll (`prk.loot-roll`), Team Search, Knowledge, Telegraph. No addon role: Achievement Toast, Battlestation Map/Signup, City Controller, Grid Node, Mission Reward Picker, Chat Menu, Combat Text, Frame Shell.
+
+## Overhead combat merge labels the hit count (2026-12-24)
+
+Merged overhead numbers now read `200 (2 hits)`. `label()` in `addons/ndgui-intel/fct.lua` still shows the summed damage; the suffix is the hit count in words. Previously two hits of 100 showed `200 x2`, which read as 400. Merge window, colour check, and the Options toggle are unchanged. Unequal hits still add: 1200 and 800 become `2,000 (2 hits)`. Target-frame floaters in `unit.lua` still show each hit on its own.
+
+`lua5.4 tests/test_intel.lua` passes. Dev client: `notum.ndgui-intel/fct.lua` and `package.xml` match the tree (`package.xml` keeps `version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. Landed.
+
+## Team loot option is server team state (2026-12-20)
+
+Need/Greed rolls are not a `Client.xml` entry. Live prefs at `~/.local/share/ProjectRubiKa/prefs/Client.xml` hold HUD providers, graphics, last login, and `ip_priorities`. Character `Prefs.xml` has `loot_windowConfig` and chat filters named `team_loot` / `vicinity_loot`. Client 0.3.22 ships `UI/Packages/LootRoll`, which draws Need, Greed, and Pass when the server sends a roll. Stock Team and `notum.ndgui-team` have no loot-order control. The shipped help for `/team loot` still lists Leader, All, and Alpha as who may loot remains. Two clients share `Client.xml` and the last flush wins; that file was rewritten at 15:42 today when both sessions ended. Closing the second client cannot restore Need/Greed through `Client.xml`.
+
+## Inventory Slot column: wear-slot names (2026-12-20)
+
+The Slot column showed `placement + 1`, the bag index. `InventorySlot` has no equipment slot. The column now reads `addons/ndgui/data/item_slot.lua` (22,572 wearable names, generated from `cd_image/rdb.db` by `tools/gen_item_slot.py`). Attribute 298 is the wear bitmask and attribute 76 is the page: 1 weapons, 2 clothing, 3 implants, 5 social. Names follow the Wear window, with Implant and Social prefixes where the body part would otherwise collide. HUD 1 is also the vehicle slot. A quality that changes the slot uses the same point lookup as Profession. A name that exists as two slots at the same QL lists both, separated by ` / `. Non-wear items stay blank and sort last. The column stays `slot` and `starts_hidden`. Default width is 140. A saved width of 48 from the numeric column is widened once.
+
+`lua5.4 tests/test_item_profession.lua` passes. The column checks in `tests/test_providers.lua` pass, including the width 48 bump. The same missing generated-package failures. Landed.
+
+Dev client: `notum.ndgui-inventory` has `slot.lua`, the script tag, and the named Slot column. `notum.ndgui-lib/lua/table.lua` is the regenerated file. Restart to load it.
+
+## Damage meter and other people's pets (2026-12-17)
+
+The Pets button only folds or splits pets the local client already marked `source_is_my_pet` / `target_is_my_pet`. `who()` in `addons/ndgui-meter/meter.lua` keeps a side only when it is you, your pet, or a known player. The combat log still prints the hit: stock `CombatText` uses `HitOther` (`%s hit %s for %u points of %s damage`) whenever the source caption is known, and puts a pet that is not yours in `other_hit` with every other non-player. The same hit reaches `game.combat` with `source_name` set and `source_is_self`, `source_is_my_pet`, and `source_is_player` all false, which is also how a mob arrives, so the meter drops it before Me/Team/Raid/All. There is no other-pet flag on `CombatObservation`. The old chat label "Other Pets" (`0x41000001`, colour `ctch_otherpet`) is not a group this client's combat text emits. Not changed.
+
+## Inventory list: Slot column, both off until shown (2026-12-17)
+
+Built. The inventory list (inventory, bags, bank) has a Slot column. Profession is a name lookup. The shop list is still the trade window and has neither column. The Slot text was the bag index until 2026-12-20; see the note above.
+
+Both columns set `starts_hidden`. `Table:quiet_columns` in `lib_table.py` writes the id into `col_hidden` and `col_id` the first time that window's saved columns do not already name it. Showing it removes the hide. The id stays in `col_id`, so the next open leaves it shown. A layout that already names the column is left as it was. No `col_id` in `~/.local/share/ProjectRubiKa/prefs` names `profession`, so the next open hides it.
+
+`lua5.4 tests/test_item_profession.lua` passes. The column checks in `tests/test_providers.lua` pass (new window hides it, a show sticks, a saved column stays, an older layout hides it once). The same missing generated-package failures. Landed.
+
+Dev client: `notum.ndgui-lib/lua/table.lua` is the regenerated file. `notum.ndgui-inventory/main.lua` has the two columns. The stock inventory also gained an icon `glow` since this client copy was built; that was not copied over. Restart to load it.
+
+## NCU Buff Watch timer flash (2026-12-15)
+
+The time on a Buff Watch row in the player NCU flashes red (`#E0503C`) and white (`#FFFFFF`). From 30 s remaining it alternates each half second. From 10 s it alternates each quarter second, one step of the existing 250 ms paint. The last 5 s stay solid red. Above 30 s, and on a permanent buff, the time stays `#E6EEF5`. The name is unchanged, because it sits on the fill while the time sits on the empty end of the track.
+
+`M.time_color` in `addons/ndgui-lib/lua/ncu_watch.lua`. The standalone Buff Watch window (`addons/ndgui-watch/main.lua`) still blinks gold under 10 s. `lua5.4 tests/test_providers.lua`: the four timer checks pass. The same 15 generated-package failures. Landed as `365ce1a`. Dev client: `notum.ndgui-lib/lua/ncu_watch.lua` matches the tree. Restart to load it. Not released.
+
+## Planet map weather (2026-12-12)
+
+Stock 0.3.16 draws weather on the planet map. ndGUI replaced that package and never added the row, so the title menu and the right-click menu had no Weather entry and never published `weather`. The rain in ICC is a different piece of the same client: `RainParticles` and `WetSurfaces`. The graphics line is "Off disables wet effects; Low keeps puddles and ripples with sky reflections; High adds scenery reflections on Vulkan." Indoors there is no rain to see. The map checkbox is not hidden indoors. It was missing because this package omitted it.
+
+The client has no weather URL. The overlay is local. `game.planet_map.weather_status()` (host 53) returns `updating`, `unavailable`, `clear`, or `showing`. The planet weather raster carries coverage and wind (`PlanetWeatherRaster`, `PlanetWindArrows`, `PlanetWindGrid`). Checking Weather publishes `weather` `true` or `false`, which is what turns that overlay on. The caption while it reads is "Reading world weather…". While it is showing, the caption is the fixed line "Rain  ·  Storms  ·  Wind →". The wind arrows are the raster, not a number in that line. The client also has `WeatherDirector`, climates, regions, footprints, area profiles (wind low/high, near and far lightning), and a server packet named `WeatherControl`. That is the game's weather, updating on the map. It is not a forecast site baked into the client.
+
+`addons/ndgui-planet-map/main.lua` and `content.xml` now follow stock: a Weather row, the legend under the tiles, and the publish. `lua5.4 tests/test_providers.lua`: the weather checks pass. The same 15 generated-package failures. Landed as `f7f3045`. Dev client: `notum.ndgui-planet-map/main.lua` and `content.xml` match the tree. Restart to load it. Not released.
+
+## Pet nano bar and NCU reading (2026-12-12)
+
+Both tries were taken back out. The pets window is the previous one again: health bar, Attack/Heal, Follow, Wait, and the buff icons.
+
+The NCU label showed `NCU (96/?)`. The used count was the visible buff costs, and `maxncu` never arrived. Reverted in `2e30251`.
+
+The nano line never appeared on a heal pet. The pet has a nano pool. `character.nano` and `character.max_nano` on that pet stay empty. The client fills those for you, teammates, and inspected players, and not for an owned pet. Reverted in `5d66efd`.
+
+Dev client `notum.ndgui-pets/main.lua` and `row.xml` match that. Restart to load it. Not released.
+
+## 0.4.10 released (2026-12-12)
+
+Tag `v0.4.10` is on merge `f989b62` ([PR 24](https://github.com/hafthorr/ndgui-spiritech/pull/24)). The portal zip is `release/ndgui-0.4.10.zip`. The player zip is `release/ndgui-spiritech-0.4.10.zip`. Both are on the GitHub release. The dev client `notum.ndgui-*` folders were replaced from the portal zip. Each client `package.xml` is `version="0.4.10"` `apiVersion="0.2.0"`.
+
+Player-visible, in landed order: Buff Watch drains through the second on a short nano (`6b093a6`); double-click planet map zoom keeps the window and the cursor point (`331513a`); Nano Programs school tabs keep one label (`259a221`); the target frame names who the selection is fighting (`b18f953`). Weather on the planet map is still unwired. Restart the client to load this.
+
+Seven checkout files still differ from the client because the release build wraps buttons and rewrites table layout: `ndgui-nano-programs/window.xml`, `ndgui-nano-programs/slot.xml`, `ndgui-team/team_ncu_slot.xml`, `ndgui-watch/team_row.xml`, `ndgui-meter/row.xml`, `ndgui-intel/alts_row.xml`, and `ndgui-lib/lua/table.lua`. The client copies are the built ones. Do not copy the checkout versions back over them.
+
+## Client 0.3.16 aborts where Blaskamancy stands (2026-12-12)
+
+Launcher patched the dev client to 0.3.16 at 22:01. Login and character select stay up. Entering the world as Blaskamancy (character 41280) reaches Old Athen, playfield 540, music zone 208, then the process aborts about a second and a half later. `logs/client-20261212_220917.log` and `client-20261212_221108.log` both end with `FileNotFoundException: glslc was not found at '/home/blasky/Games/PRK-Spiritech/client/glslc' or on PATH` and launcher exit code 134. The same spot on 0.3.15 last night (`client-20261211_233418.log` and `233150.log`, day time, zone 208) logged the same DotStars and moon sky lines and exited 0. The Linux patch shipped `glslc.exe` (Windows PE, shaderc v2025.3) and no `glslc`. Prebuilt `.spv` files cover the standard variants. `PRK_WET_REFLECTION` on `shader_fragment.glsl` and `shader_vertex.glsl` has no `.spv`. The client text for that option is that High wet surfaces adds scenery reflections. The exception does not name the shader. Ubuntu package `glslc` 2026.3 is not installed. The client also searches `PATH`, so that package is the local workaround. The patch itself has to ship a Linux `glslc` next to `PRK.Client`.
+
+Blaskanomics (character 41275) is the session that stayed up. `client-20261212_221320.log` loads indoors on playfield 1190 and exits 0. `client-20261212_221347.log` loads 1190, then Old Athen zone 249, then indoors on playfield 1182, with no `glslc` line. Both characters still log the Nano Programs duplicate `label` failure. That one only drops the Nano Programs package. It is not this abort. Not an ndGUI change. Not fixed.
+
+## Client 0.3.16 planet map zoom (2026-12-12)
+
+Launcher moved the dev client 0.3.14 to 0.3.15 on 2026-12-11 21:29, then to 0.3.16 on 2026-12-12 22:01 (`spiritech.version.txt` is `0.3.16`, addon API still 0.2.0). Jimmy's 19:00 report is the 0.3.15 client. That build had no `planet_map_zoom`. Double-click zoom was native, and the host tried to enter Lua from inside a host capability. The error is the client's own string `Host capabilities cannot reenter Lua`, wrapped as `PlanetMap UI unavailable: A UI host capability failed: ...`. Stock 0.3.15 had the same shape: zoom only from the +/- buttons, via `game.planet_map.record` and `view.pan`.
+
+0.3.16 makes that gesture a normal callback, `planet_map_zoom(step, x, y)`, documented in `docs/lua-api/game-maps.md` and implemented in `UI/Packages/PlanetMap/main.lua`. The callback steps the atlas record and pans so the content point under the cursor stays put, using `game.planet_map.point` fields `map_left`, `map_top`, `map_width`, `map_height`. Button zoom uses the same helper, and holds the character when the character is on screen and no cursor point was passed. Stock also adds a Weather menu row and `game.planet_map.weather_status()` (`updating`, `unavailable`, `clear`, `showing`) drawn into `planet_weather_legend`. The Mission button enable check is `point("quest")`, not `point("held_quest")`. Menu checks use the index returned by `ui.menu.add`.
+
+`addons/ndgui-planet-map/main.lua` does not define `planet_map_zoom`. A missing host callback disables the package for the rest of the process (same failure mode as Nano Programs' missing tab callbacks on 0.3.13). `change_zoom` still takes only a step and re-projects through the character position. The other planet-map callbacks are present. Playfield map, mission terminal, control center, nameplates, and floating combat text already export the callbacks 0.3.16 documents. Nameplates call `ui.nameplates.place()` with no arguments when `placement` exists. Packages ndGUI does not replace stay on the built-in (Team Search, Knowledge, Telegraph, Grid Node, City Controller, Mission Reward Picker, Achievement Toast, Frame Shell, Chat Menu, Combat Text). `notum.ndgui-achievements` is still ignored: unsupported role. That line is in `logs/client-20261212_220115.log`, which is the login screen only.
+
+Separate, and already failing before this patch: every 0.3.15 session log on 2026-12-11 (`client-20261211_*.log`, and the 2026-12-10 logs) has `Nano Programs package failed: Core/ui.lua:1165: 'label' is a duplicate attribute name` at `notum.ndgui-nano-programs/window.xml` line 8. The school buttons carry two `label` attributes (`Favorites` and `Prot`, and the same on the other schools). Not introduced by 0.3.16. Not fixed.
+
+Landed as two commits on `main`. `331513a` adds `planet_map_zoom` and pans with `map_left`, `map_top`, `map_width`, and `map_height`, so the point under the cursor stays put. `259a221` makes `unbake` keep a school tab's own label when the graphic is the shared `GFX_GUI_NANO_PROT` chrome. `lua5.4 tests/test_providers.lua`: the planet zoom checks pass. The same generated-package failures. Dev client: `notum.ndgui-planet-map/main.lua` matches the tree. `notum.ndgui-nano-programs/window.xml` was regenerated from stock through `square_buttons.py`; each school button has one label. Restart to load both. Weather is not wired.
+
+## Show target's target does not follow the checkbox (2026-12-10)
+
+The role is `notum.ndgui-target-panels` (`Client.xml`). The live copy is 0.4.9. Its `package.xml` has no Options row, and `target_panel_apply` drops the 4th argument (`targetsTarget`: the name and `TargetsTargetRef` of who the selection is fighting). The built-in `prk.target-panels` package is the one that declares Options, Combat, Targeting, Show target's target (`show-targets-target`, default off) and draws from that argument. A package cannot read another package's settings, so flipping that box, or the older character pref `Targetstarget` (true on every character here), never reaches the frames on screen.
+
+What 0.4.9 still draws is the combat-log guess in `notum.ndgui-lib` `unit.lua`: `» You` / `» Name` for 8 seconds, hidden in Compact, hardcoded on for both slots (`target_of_target = true`). It does not look at either checkbox.
+
+The working tree already has the real chip (info row, name row in Compact, click selects, `show-targets-target` on this package, default on) in `addons/ndgui-target-panels/main.lua`, `package.xml`, `addons/ndgui-lib/lua/unit.lua`, and `unit.xml`. Uncommitted. It was on the dev client on 2026-12-06 and was not copied back after the 0.4.8 and 0.4.9 folder replaces.
+
+Copied those four files back on 2026-12-10. Landed as `b18f953` and shipped in 0.4.10. The client `package.xml` is now `version="0.4.10"` `apiVersion="0.2.0"`.
+
+The land workflow already copied hand-written files on an explicit land. It did not put them back after a release zip replaced the addon folders, and a generated package waited for the next release. Both are now required: the client matches the working tree before the work is finished, and again after a zip replace.
+
 ## NCU timing bar pulses on short nanos (2026-12-10)
 
 Buff Watch is on for the player NCU (`NdguiNcuWatch` in `ncu_windowConfig`). Each row's fill is `remaining / duration`, and between `ncu_apply` samples the row counts down on the wall clock (every 250 ms). The sample stored in `adapt` was `NcuEffect.seconds`, which the client documents as remaining time rounded up. A buff under ten seconds also flips `flash_lit` every half second, so the whole snapshot is replaced mid-second. The new sample is still that same rounded-up second, `sample_at` is reset, and the fill jumps back up. On a 4 s nano that is about a quarter of the bar, twice a second. On a long buff the same one-second error is invisible.
