@@ -863,6 +863,65 @@ for _, case in ipairs({ "ndgui-nano-programs", "ndgui-inventory", "ndgui-friends
   check(ok, case .. " loads with the ndgui-lib table" .. (ok and "" or (": " .. tostring(err))))
 end
 do
+  local xml = io.open(addons .. "/ndgui-market/content.xml", "rb")
+  check(xml ~= nil, "ndgui-market ships content.xml")
+  if xml then
+    local body = xml:read("a"); xml:close()
+    check(not body:find("<TabButton", 1, true), "market tabs are Buttons, not engine TabButtons")
+    check(body:find('name="tab_browse"', 1, true) and body:find("btn22_raised_left.png", 1, true),
+      "market Buy tab uses ndGUI button chrome")
+    check(not body:find("GFX_GUI_TAB_BORDER", 1, true), "market tab frame does not use the stock tab border")
+    check(not body:find('layout_borders="Rect(0,0,-6,0)"', 1, true), "market tabs do not overlap")
+    check(body:find('layout_borders="Rect(0,0,4,0)"', 1, true), "market tabs keep a gap between buttons")
+  end
+  local inset = 0
+  for _, name in ipairs({
+    "browse.xml", "sell.xml", "orders.xml", "workorders.xml", "history.xml",
+    "carried.xml", "filters.xml", "content.xml", "order_progress.xml",
+  }) do
+    local file = io.open(addons .. "/ndgui-market/" .. name, "rb")
+    check(file ~= nil, "ndgui-market ships " .. name)
+    if file then
+      local xml = file:read("a"); file:close()
+      if xml:find("GFX_GUI_INSET", 1, true) then inset = inset + 1 end
+      check(not xml:find("GFX_GUI_INSET", 1, true), name .. " has no stock inset frame")
+      check(not xml:find("<PowerBar", 1, true), name .. " has no stock PowerBar")
+      check(not xml:find('button_style="select"', 1, true), name .. " has no stock select button")
+      check(not xml:find('color="FFFFFF"', 1, true), name .. " does not use stock white text")
+      check(not xml:find('color="B4C4C8"', 1, true), name .. " does not use stock grey text")
+    end
+  end
+  local browse = io.open(addons .. "/ndgui-market/browse.xml", "rb")
+  if browse then
+    local xml = browse:read("a"); browse:close()
+    check(xml:find('fill_color="0xFF3D6F9A"', 1, true), "market panels use the ndGUI frame")
+    check(not xml:find("chrome/plate.png", 1, true), "market panels do not stretch the plate bitmap")
+    check(xml:find('name="ndgui_input"', 1, true), "market search fields use the ndGUI input plate")
+    check(xml:find('name="tree"', 1, true) and xml:find('layout_borders="Rect(4,4,4,4)"', 1, true),
+      "market table hosts sit inside the frame")
+  end
+  local filters = io.open(addons .. "/ndgui-market/filters.xml", "rb")
+  if filters then
+    local xml = filters:read("a"); filters:close()
+    check(xml:find("btn26_raised_left.png", 1, true), "market filter dropdowns use ndGUI button chrome")
+  end
+  local main = io.open(addons .. "/ndgui-market/main.lua", "rb")
+  if main then
+    local lua = main:read("a"); main:close()
+    check(lua:find("tabs_width, bar_controls, status_lines, line_fill = 504", 1, true),
+      "market tab row budgets the padded tab widths")
+    check(lua:find("ui.visible(cell.well, not day)", 1, true),
+      "market history date rows hide the item well")
+  end
+  local history = io.open(addons .. "/ndgui-market/history.xml", "rb")
+  if history then
+    local xml = history:read("a"); history:close()
+    check(xml:find('name="history_table"', 1, true) and xml:find('layout_borders="Rect(4,4,4,4)"', 1, true),
+      "market history table sits inside the frame")
+    check(not xml:find("chrome/plate.png", 1, true), "market history does not stretch the plate bitmap")
+  end
+end
+do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, "ndgui-knowledge")
   check(ok, "ndgui-knowledge loads" .. (ok and "" or (": " .. tostring(err))))

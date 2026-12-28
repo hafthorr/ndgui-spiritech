@@ -595,6 +595,115 @@ def fork(src, role, title):
                 "\t\t\t\tshow_work_button(\"work_reward_\" .. name, order.recent_jobs > 0 and (name == \"middle\" or order.recent_low ~= order.recent_high))\n",
                 "Market/workorders.lua",
             )
+        if src == "Market":
+            # Stock Market Lua paints with the client palette. Match the DarkTech text colours.
+            code = (
+                code.replace("#FFFFFF", "#C5D7E6")
+                .replace("#B4C4C8", "#7F9BB0")
+                .replace("#FFFFCC", "#C6A24E")
+            )
+            if fn == "main.lua":
+                code = must(
+                    code,
+                    "local tabs_width, bar_controls, status_lines, line_fill = 464, 214, 2, 0.88\n",
+                    "local tabs_width, bar_controls, status_lines, line_fill = 504, 214, 2, 0.88\n",
+                    "Market/main.lua tabs_width",
+                )
+                code = must(
+                    code,
+                    "\t\tcreate = function(cell)\n"
+                    "\t\t\tcell.image = ui.find(cell.root, \"item_icon\")\n"
+                    "\t\tend,\n"
+                    "\t\tupdate = function(cell, entry)\n"
+                    "\t\t\tui.icon(cell.image, entry and entry.icon or 0)\n"
+                    "\t\t\tui.content(cell.image, entry ~= nil and entry.icon ~= 0)\n"
+                    "\t\tend,\n",
+                    "\t\tcreate = function(cell)\n"
+                    "\t\t\tcell.image = ui.find(cell.root, \"item_icon\")\n"
+                    "\t\t\tcell.well = ui.find(cell.root, \"ndgui_slotcell\")\n"
+                    "\t\tend,\n"
+                    "\t\tupdate = function(cell, entry)\n"
+                    "\t\t\tlocal day = entry ~= nil and entry.day_row\n"
+                    "\t\t\tif cell.well then ui.visible(cell.well, not day) end\n"
+                    "\t\t\tui.icon(cell.image, entry and entry.icon or 0)\n"
+                    "\t\t\tui.content(cell.image, entry ~= nil and entry.icon ~= 0 and not day)\n"
+                    "\t\tend,\n",
+                    "Market/main.lua icon_column",
+                )
+            fill_bar = (
+                "\tlocal function fill_bar(bar, fraction)\n"
+                "\t\tlocal width = ui.parent_width(bar)\n"
+                "\t\tif not width or width < 1 then width = ui.desired_width(bar) end\n"
+                "\t\tif not width or width < 1 then width = 96 end\n"
+                "\t\tlocal height = ui.parent_height(bar)\n"
+                "\t\tif not height or height < 1 then height = 12 end\n"
+                "\t\tui.size(bar, math.max(0, math.floor(width * fraction + 0.5)), height)\n"
+                "\tend\n"
+            )
+            if fn == "filters.lua":
+                code = must(
+                    code,
+                    "\t\tlocal function field(key)\n"
+                    "\t\t\treturn ui.find(root, \"filter_\" .. key)\n"
+                    "\t\tend\n",
+                    "\t\tlocal function field(key)\n"
+                    "\t\t\treturn ui.find(root, \"filter_\" .. key)\n"
+                    "\t\tend\n"
+                    "\t\tfor _, key in ipairs({ \"profession\", \"faction\", \"profession_items\", \"sort\", \"sub\", \"hands\", \"damage\", \"stat\" }) do\n"
+                    "\t\t\tui.on_click(field(key), function()\n"
+                    "\t\t\t\tui.menu.show(field(key))\n"
+                    "\t\t\tend)\n"
+                    "\t\tend\n",
+                    "Market/filters.lua",
+                )
+            if fn == "history.lua":
+                code = must(
+                    code,
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n",
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n"
+                    "\t\tui.on_click(view(\"history_period\"), function()\n"
+                    "\t\t\tui.menu.show(view(\"history_period\"))\n"
+                    "\t\tend)\n",
+                    "Market/history.lua",
+                )
+            if fn == "workorders.lua":
+                code = must(
+                    code,
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n",
+                    "\t\tlocal function view(name)\n"
+                    "\t\t\treturn ui.find(root, name)\n"
+                    "\t\tend\n"
+                    + fill_bar
+                    + "\t\tui.on_click(view(\"work_skill\"), function()\n"
+                    "\t\t\tui.menu.show(view(\"work_skill\"))\n"
+                    "\t\tend)\n",
+                    "Market/workorders.lua",
+                )
+                code = must(
+                    code,
+                    "\t\t\tui.progress(view(\"work_quota_bar\"), self.limit > 0 and math.min(1, self.completed / self.limit) or 0)\n",
+                    "\t\t\tfill_bar(view(\"work_quota_bar\"), self.limit > 0 and math.min(1, self.completed / self.limit) or 0)\n",
+                    "Market/workorders.lua quota",
+                )
+            if fn == "orders.lua":
+                code = must(
+                    code,
+                    "\t\tlocal credits, quality = options.credits, options.quality\n",
+                    "\t\tlocal credits, quality = options.credits, options.quality\n" + fill_bar,
+                    "Market/orders.lua fill_bar",
+                )
+                code = must(
+                    code,
+                    "\t\t\t\t\tui.progress(cell.bar, entry.quantity > 0 and filled / entry.quantity or 0)\n",
+                    "\t\t\t\t\tfill_bar(cell.bar, entry.quantity > 0 and filled / entry.quantity or 0)\n",
+                    "Market/orders.lua progress",
+                )
         if src == "Achievements" and fn == first_script:
             # subcategory.xml is only the button. square_buttons wraps it, so ui.load
             # returns the frame. Text, clicks, and the check hit the button; the

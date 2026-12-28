@@ -417,7 +417,277 @@ def skin_wear_tabs(text):
     return text, n
 
 
-def patch_text(text, package_mode):
+def skin_market_tabs(text):
+    """Market tabs are engine TabButtons, which draw the client tab atlas.
+    Marketplace packages cannot replace that atlas. Convert them to Buttons so
+    the wrap pass can draw ndGUI chrome. Names stay so main.lua can find them.
+    Stock TabButtons overlapped by 6 px. Square ndGUI buttons need a gap, so
+    that overlap becomes 4 px of padding. main.lua budgets 504 px for the row.
+    """
+    if 'name="tab_browse"' not in text or "<TabButton" not in text:
+        return text, 0
+
+    def repl(m):
+        attrs = m.group(1)
+        name = re.search(r'\bname="([^"]*)"', attrs)
+        key = name.group(1) if name else ""
+        if not key.startswith("tab_"):
+            return m.group(0)
+        attrs = attrs.replace('layout_borders="Rect(0,0,-6,0)"', 'layout_borders="Rect(0,0,4,0)"')
+        return f"<Button{attrs.rstrip()} />"
+
+    text, n = re.subn(r"<TabButton\b([^>]*?)/>", repl, text)
+    frame = re.compile(
+        r'<BorderView name="tab_frame" view_layout="stacked" weight="1"\s*'
+        r'tl_gfx="GFX_GUI_TAB_BORDER_TL"[^>]*bg_gfx="GFX_GUI_TAB_BACKGROUND">',
+        re.S,
+    )
+    text2, c = frame.subn(
+        '<View name="tab_frame" view_layout="stacked" weight="1" fill_color="0xFF0A121C">',
+        text,
+        count=1,
+    )
+    if c:
+        text = text2
+        text, c2 = re.subn(r"</BorderView>", "</View>", text, count=1)
+        n += c + c2
+    return text, n
+
+
+MARKET_LIB = "library://notum.ndgui-lib/"
+# plate.png is 128x32. Stretching it across a panel scales the 2 px border with
+# the panel, so large frames grow a thick pale band. Fill colours keep a 2 px
+# frame at any size.
+MARKET_FRAME = (
+    '<View interactive="false" fill_color="0xFF3D6F9A" />'
+    '<View interactive="false" fill_color="0xFF1C3248" layout_borders="Rect(1,1,1,1)" />'
+    '<View interactive="false" fill_color="0xFF0E141B" layout_borders="Rect(2,2,2,2)" />'
+)
+MARKET_PAD = 4
+MARKET_RECOLOR = {
+    "FFFFFF": "C5D7E6", "White": "C5D7E6", "0xFFFFFF": "C5D7E6",
+    "B4C4C8": "7F9BB0", "0xB4C4C8": "7F9BB0",
+    "FFFFCC": "C6A24E", "0xFFFFCC": "C6A24E",
+    "3C6A74": "3D6F9A", "0x3C6A74": "3D6F9A",
+}
+MARKET_COLOR_ATTR = re.compile(r'\b(color|tint|hover_color|fill_color)="([^"]*)"')
+MARKET_MARKERS = (
+    'name="market_content"', 'name="browse_root"', 'name="sell_root"',
+    'name="orders_root"', 'name="work_root"', 'name="history_root"',
+    'name="carried_panel"', 'name="advanced_filters"', 'name="progress"',
+    'name="research_quality"', 'name="item_icon_cell"', 'name="chosen_icon"',
+    'name="first_icon"', 'name="ndgui_slot"',
+)
+
+
+def market_xml(text):
+    return any(mark in text for mark in MARKET_MARKERS) or "GFX_GUI_INSET" in text and (
+        "market" in text or "browse_" in text or "sell_" in text or "work_" in text
+        or "history_" in text or "order_" in text or "carried_" in text or "filter_" in text
+    )
+
+
+def _drop_attr(attrs, name):
+    return re.sub(r'\s+' + name + r'="[^"]*"', "", attrs)
+
+
+def _take_attr(attrs, name):
+    match = re.search(r'\b' + name + r'="([^"]*)"', attrs)
+    return (match.group(1) if match else None), _drop_attr(attrs, name)
+
+
+def skin_market_selects(text):
+    """Select buttons draw the stock combo atlas. Drop the style so the wrap
+    pass can draw ndGUI chrome. Lua opens the menu on click.
+    """
+    text2, n = re.subn(r'\s+button_style="select"', "", text)
+    return text2, n
+
+
+def skin_market_insets(text):
+    """Replace stock GFX_GUI_INSET frames with a 2 px DarkTech frame. Names stay
+    so Lua can still find the host. Empty hosts keep the name on an inset inner
+    view, so Table.create adds the list inside the frame.
+    """
+    n = 0
+
+    def frame(attrs, inner, self_closing):
+        attrs = _drop_attr(attrs, "border_gfx")
+        attrs = _drop_attr(attrs, "draw_background")
+        attrs = _drop_attr(attrs, "tint")
+        layout, attrs = _take_attr(attrs, "view_layout")
+        layout = layout or "vertical"
+        pad = f"Rect({MARKET_PAD},{MARKET_PAD},{MARKET_PAD},{MARKET_PAD})"
+        if self_closing:
+            name, attrs = _take_attr(attrs, "name")
+            host = f' name="{name}"' if name else ""
+            return (
+                f'<View{attrs} view_layout="stacked">{MARKET_FRAME}'
+                f'<View{host} view_layout="{layout}" weight="1" layout_borders="{pad}" />'
+                f"</View>"
+            )
+        return (
+            f'<View{attrs} view_layout="stacked">{MARKET_FRAME}'
+            f'<View view_layout="{layout}" weight="1" layout_borders="{pad}">{inner}</View>'
+            f"</View>"
+        )
+
+    tag = re.compile(r"<BorderView\b[^>]*?/?>|</BorderView>")
+    while True:
+        target = None
+        stack = []
+        for match in tag.finditer(text):
+            token = match.group(0)
+            if token.startswith("</"):
+                if stack:
+                    start, open_tag = stack.pop()
+                    inner = text[start + len(open_tag) : match.start()]
+                    if 'border_gfx="GFX_GUI_INSET"' in open_tag and "<BorderView" not in inner:
+                        target = (start, match.end(), open_tag, inner, False)
+                        break
+            elif token.endswith("/>"):
+                if 'border_gfx="GFX_GUI_INSET"' in token:
+                    target = (match.start(), match.end(), token, "", True)
+                    break
+            else:
+                stack.append((match.start(), token))
+        if not target:
+            break
+        start, end, open_tag, inner, self_closing = target
+        if self_closing:
+            attrs = open_tag[len("<BorderView") : -2]
+            repl = frame(attrs, "", True)
+        else:
+            attrs = open_tag[len("<BorderView") : -1]
+            repl = frame(attrs, inner, False)
+        text = text[:start] + repl + text[end:]
+        n += 1
+    return text, n
+
+
+def skin_market_inputs(text):
+    """Engine TextInputViews keep the stock field chrome. Wrap them in a plate
+    and turn the engine border off. Names stay on the input.
+    """
+    n = 0
+    pattern = re.compile(r"<TextInputView\b([^>]*?)/>")
+
+    def repl(m):
+        nonlocal n
+        start = m.start()
+        window = text[max(0, start - 120) : start]
+        if 'name="ndgui_input"' in window:
+            return m.group(0)
+        attrs = m.group(1)
+        wrap_bits = []
+        for name in ("weight", "layout_borders", "v_alignment", "h_alignment"):
+            value, attrs = _take_attr(attrs, name)
+            if value is not None:
+                wrap_bits.append(f'{name}="{value}"')
+        min_size, attrs = _take_attr(attrs, "min_size")
+        max_size, attrs = _take_attr(attrs, "max_size")
+
+        def inset_size(value):
+            match = re.match(r"Point\((-?\d+),(-?\d+)\)", value or "")
+            if not match:
+                return value
+            width, height = int(match.group(1)), int(match.group(2))
+            if width > 8:
+                width -= 8
+            if height > 6:
+                height -= 6
+            return f"Point({width},{height})"
+
+        if min_size:
+            wrap_bits.append(f'min_size="{min_size}"')
+            attrs += f' min_size="{inset_size(min_size)}"'
+        if max_size:
+            wrap_bits.append(f'max_size="{max_size}"')
+            attrs += f' max_size="{inset_size(max_size)}"'
+        if 'draw_border="' not in attrs:
+            attrs += ' draw_border="false"'
+        n += 1
+        wrap = " ".join(wrap_bits)
+        return (
+            f'<View name="ndgui_input" view_layout="stacked"{(" " + wrap) if wrap else ""}>'
+            f"{MARKET_FRAME}"
+            f'<View view_layout="stacked" layout_borders="Rect(4,3,4,3)">'
+            f"<TextInputView{attrs} />"
+            f"</View>"
+            f"</View>"
+        )
+
+    return pattern.sub(repl, text), n
+
+
+def skin_market_bars(text):
+    """PowerBars draw the stock bar atlas. Replace them with ndGUI track and fill.
+    The fill keeps the old name so Lua can size it.
+    """
+    n = 0
+
+    def bar(name, fill, extra):
+        return (
+            f'<View view_layout="stacked"{extra}>'
+            f'<BitmapView interactive="false" image="{MARKET_LIB}bars/track_thin.png" />'
+            f'<BitmapView name="{name}" interactive="false" image="{MARKET_LIB}bars/{fill}" '
+            f'h_alignment="left" min_size="Point(0,12)" max_size="Point(-1,12)" />'
+            f"</View>"
+        )
+
+    progress = re.compile(
+        r'<PowerBar name="progress"[^>]*/>',
+    )
+    text2, c = progress.subn(
+        bar("progress", "np_h.png", ' min_size="Point(-1,12)" max_size="Point(-1,12)" capture_input="false" layout_borders="Rect(1,0,9,0)"'),
+        text,
+    )
+    n += c
+    text = text2
+    quota = re.compile(r'<PowerBar name="work_quota_bar"[^>]*/>')
+    text2, c = quota.subn(
+        bar(
+            "work_quota_bar",
+            "xp_h.png",
+            ' min_size="Point(120,12)" max_size="Point(120,12)" v_alignment="center" layout_borders="Rect(0,0,6,0)"',
+        ).replace(
+            '<View view_layout="stacked"',
+            '<View name="work_quota_bar_host" view_layout="stacked"',
+            1,
+        ),
+        text,
+    )
+    n += c
+    return text2, n
+
+
+def skin_market_colors(text):
+    return MARKET_COLOR_ATTR.sub(
+        lambda m: f'{m.group(1)}="{MARKET_RECOLOR.get(m.group(2), m.group(2))}"',
+        text,
+    )
+
+
+def skin_market(text):
+    if not market_xml(text):
+        return text, 0
+    n = 0
+    text, c = skin_market_selects(text)
+    n += c
+    text, c = skin_market_insets(text)
+    n += c
+    text, c = skin_market_inputs(text)
+    n += c
+    text, c = skin_market_bars(text)
+    n += c
+    recoloured = skin_market_colors(text)
+    if recoloured != text:
+        n += 1
+        text = recoloured
+    return text, n
+
+
+def patch_text(text, package_mode, market=False):
     count = 0
     if package_mode:
         text, n = unwrap_buttons(text)
@@ -426,6 +696,11 @@ def patch_text(text, package_mode):
         count += n
         text, n = skin_wear_tabs(text)
         count += n
+        text, n = skin_market_tabs(text)
+        count += n
+        if market:
+            text, n = skin_market(text)
+            count += n
 
     skin = skin_package if package_mode else skin_atlas
 
@@ -477,6 +752,11 @@ def patch_text(text, package_mode):
         text = SLOT.sub(one_slot, text)
         text, n = skin_wear_panels(text)
         count += n
+        if market:
+            recoloured = skin_market_colors(text)
+            if recoloured != text:
+                count += 1
+                text = recoloured
 
     return text, count
 
@@ -486,7 +766,8 @@ MARKER = "NDGUI"
 
 def patch(path, source=None, package_mode=True):
     text = open(source or path, encoding="utf-8").read()
-    new, n = patch_text(text, package_mode)
+    market = "ndgui-market" in path.replace("\\", "/") or "notum.ndgui-market" in path.replace("\\", "/")
+    new, n = patch_text(text, package_mode, market=market)
     if new != text or source:
         open(path, "w", encoding="utf-8", newline="\n").write(new)
     return n

@@ -1,5 +1,33 @@
 # Progress
 
+## GMI tab gap, thin frames, date-row wells (2026-12-27)
+
+The History screenshot showed three layout faults after the full Market restyle. Stock TabButtons overlapped by 6 px; the wrapped ndGUI tabs kept that overlap, so the square buttons collided. `skin_market_tabs` now puts 4 px between tabs, and `main.lua` budgets 504 px for the row. `chrome/plate.png` is 128x32 with a 2 px border. Stretching it across a panel scaled that border with the panel, so large frames grew a thick pale band that crossed labels and buttons. Market insets and inputs now draw a 2 px fill-colour frame (`3D6F9A` / `1C3248` / `0E141B`) and keep 4 px of inner padding. Empty table hosts keep the Lua name on the inset inner view. History date rows still used `icon.xml`, so the ndGUI well showed on the short day band. `icon_column` now hides that well when `entry.day_row` is set. Stock date rows used `slot_gfx=""`, so the well was less obvious there.
+
+`lua5.4 tests/test_providers.lua` checks the tab gap, the 504 px budget, the fill-colour frames, the inset table hosts, and the date-row well hide. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Dev client: `notum.ndgui-market` matches the tree (`version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. The window was not opened in game. Not landed.
+
+## Perk train/remove popups are native confirmations (2026-12-27)
+
+The Perk Window is replaceable (`prk.perks`) and ndGUI already provides it. Train and remove popups are not part of that package. Stock and ndGUI Perks Lua only bind `game.perks.train` and `game.perks.remove`. The client docs describe both as native validation and confirmation. Client strings "Are you sure you want to train the" and "Are you sure you want to remove the" sit in the same table as the trade confirmation. Native `UI/Layouts/Confirmation.xml` draws that dialog, with its own stock window chrome. Marketplace packages cannot replace Layouts, and there is no confirmation role. The player zip already patches Confirmation.xml buttons; this Linux client is packages-only, so that layout is still stock. Question.xml is a separate FrameShell dialog.
+
+## GMI restyled as one Market pass (2026-12-27)
+
+The user asked for the whole Global Market Interface, not another tab-only fix. `square_buttons.skin_market` now restyles every Market XML file: `GFX_GUI_INSET` frames become DarkTech plates, select dropdowns become wrapped buttons, TextInputViews sit in input plates with the engine border off, PowerBars become ndGUI track and fill, and stock white/grey/cream text becomes `C5D7E6` / `7F9BB0` / `C6A24E`. `fork_windows.py` recolours Market Lua the same way, opens the filter, History period, and Work skill menus on click, and sizes the bar fills instead of calling `ui.progress`. Names stay so the stock callbacks still find the views. Ask, bid, good, and bad colours stay, because they mark the two sides of the book.
+
+Lists still load Core `table.xml` through `ui.shared_layout`. Marketplace packages cannot replace that header. Engine scrollbars are the same Core chrome other ndGUI tables use.
+
+`lua5.4 tests/test_providers.lua` checks the live Market layouts have no inset, PowerBar, select button, or stock white/grey text, and that panels, inputs, and filter dropdowns use ndGUI chrome. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Dev client: `notum.ndgui-market` matches the tree (`version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. Two clients started at 15:40, so the window was not opened in game. Not landed.
+
+## GMI visual audit (2026-12-27)
+
+Checked every Market XML and Lua file on the tree and on `notum.ndgui-market`. Window chrome, page tabs, labelled buttons, and named item wells are ndGUI. Still stock on the live pages: 26 `GFX_GUI_INSET` frames, 10 `button_style="select"` dropdowns, 2 PowerBars (`GFX_GUI_HOR_BAR_*`), engine TextInputViews, and stock text colours (`FFFFFF`, `B4C4C8`). `research.xml` has 9 more insets; Market `package.xml` does not load `research.lua`. `bag_icon` is 20 px, so the slot wrap skips it (`slot_gfx=""`). Tables use Core `table.xml` via `ui.shared_layout`; marketplace packages cannot replace that header. Running clients started at 15:40, before the tab copy, so they still have the previous Market until restart. No restyle in this pass.
+
+## Market tabs still stock (2026-12-27)
+
+GMI loaded after the 0.3.23 regen, but `content.xml` still had engine `TabButton`s and a `GFX_GUI_TAB_BORDER` frame. Those draw the client tab atlas. Marketplace packages cannot replace that atlas. `square_buttons.skin_market_tabs` now turns the five tabs into Buttons, the wrap pass draws `btn22` chrome, and `tab_frame` is a DarkTech fill. Names stay `tab_*`. The -6 px overlap stays so `tabs_width` 464 in `main.lua` still matches. Inset panels and stock text colours are unchanged; Trade and Skills still use those too.
+
+`lua5.4 tests/test_providers.lua` checks Market content has no TabButton and no stock tab border. Dev client: `notum.ndgui-market` matches the tree (`version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. Not landed.
+
 ## Loot Roll, Team Search, Knowledge, Telegraph (2026-12-27)
 
 `fork_windows.py` now generates Team Search and Knowledge. `fork_hud.py` now generates Loot Roll and Telegraph. Loot Roll cards use the ndGUI glass and edges in place of the stock window borders. Knowledge cells are stacked wells named `ndgui_slot`, and Knowledge loads `slot_cells`. Control Center requires `prk.knowledge` and binds the minibar Knowledge button, which stock already does. The ndGUI minibar had left that button disabled.

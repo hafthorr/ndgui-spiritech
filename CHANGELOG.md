@@ -10,6 +10,8 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 ## Unreleased
 
 - **Market:** The Global Market Interface now loads on the current client. Previously, the rewritten market window used input names this package did not register, so the package failed at login and the stock window opened instead. This is now fixed.
+- **Market:** The Global Market Interface now uses ndGUI frames, buttons, dropdowns, input fields, progress bars, and text colours. Previously the tabs, inset panels, select lists, stock bars, and white and grey labels still drew the client graphics. This is now fixed.
+- **Market:** The page tabs now keep a gap, the panel frames stay 2 px, and History date rows no longer show an empty item well. Previously the square tabs overlapped, stretched plate art made thick pale borders that crossed labels and buttons, and the date bands still drew the item frame. This is now fixed.
 - **Loot Roll:** Need, Greed, and Pass cards now use the ndGUI frame. Choose the Notum Dovvetech Loot Roll package under Options, Interface and HUD.
 - **Team Search:** Looking for Team now uses the ndGUI frame. Choose the Notum Dovvetech Team Search package under Options, Interface and HUD.
 - **Knowledge:** The Knowledge window now uses the ndGUI frame, and the minibar Knowledge button opens it. Previously that button stayed disabled. Choose the Notum Dovvetech Knowledge package under Options, Interface and HUD.
