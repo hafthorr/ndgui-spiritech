@@ -9,14 +9,19 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.5.0
+
+- **Planet Map:** The planet map title menu and right-click menu now include Weather, and the legend appears under the map while it is on. Previously those menus had no Weather entry, so the overlay the stock map draws never turned on. This is now fixed.
+- **NCU:** The time on a Buff Watch row in the player NCU now flashes red and white as the buff runs out. From 30 seconds it alternates each half second, from 10 seconds each quarter second, and the last 5 seconds stay red. Previously the time stayed one colour until the buff ended. This is now fixed.
+- **Inventory:** The inventory list now has a Slot column with the wear-slot name, and both Slot and Profession stay hidden until you show them. Previously the Slot column showed the bag index. This is now fixed.
+- **Floating combat text:** Merged hits now show the total and the hit count, as `200 (2 hits)`. Previously, two hits of 100 showed `200 x2`, which read as 400 damage. This is now fixed.
 - **Market:** The Global Market Interface now loads on the current client. Previously, the rewritten market window used input names this package did not register, so the package failed at login and the stock window opened instead. This is now fixed.
+- **Loot Roll:** Need, Greed, and Pass cards now use the ndGUI frame. Choose the Notum Dovvetech Loot Roll package under Options, Interface and HUD.
+- **Team Search:** Looking for Team stays the stock window until the game accepts the ndGUI package. The suite includes Notum Dovvetech Team Search.
+- **Knowledge:** The Knowledge window now uses the ndGUI frame, and the minibar Knowledge button opens it. Previously that button stayed disabled. Choose the Notum Dovvetech Knowledge package under Options, Interface and HUD. This is now fixed.
+- **Telegraph:** Zone announcements can now use the Notum Dovvetech Telegraph package. Choose it under Options, Interface and HUD.
 - **Market:** The Global Market Interface now uses ndGUI frames, buttons, dropdowns, input fields, progress bars, and text colours. Previously the tabs, inset panels, select lists, stock bars, and white and grey labels still drew the client graphics. This is now fixed.
 - **Market:** The page tabs now keep a gap, the panel frames stay 2 px, and History date rows no longer show an empty item well. Previously the square tabs overlapped, stretched plate art made thick pale borders that crossed labels and buttons, and the date bands still drew the item frame. This is now fixed.
-- **Loot Roll:** Need, Greed, and Pass cards now use the ndGUI frame. Choose the Notum Dovvetech Loot Roll package under Options, Interface and HUD.
-- **Team Search:** Looking for Team now uses the ndGUI frame. Choose the Notum Dovvetech Team Search package under Options, Interface and HUD.
-- **Knowledge:** The Knowledge window now uses the ndGUI frame, and the minibar Knowledge button opens it. Previously that button stayed disabled. Choose the Notum Dovvetech Knowledge package under Options, Interface and HUD.
-- **Telegraph:** Zone announcements can now use the Notum Dovvetech Telegraph package. Choose it under Options, Interface and HUD.
-- **Floating combat text:** Merged hits now show the total and the hit count, as `200 (2 hits)`. Previously, two hits of 100 showed `200 x2`, which read as 400 damage. This is now fixed.
 
 ## 0.4.10
 
