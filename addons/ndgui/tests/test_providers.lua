@@ -922,6 +922,41 @@ do
   end
 end
 do
+  local xml = io.open(addons .. "/ndgui-perks/content.xml", "rb")
+  check(xml ~= nil, "ndgui-perks ships content.xml")
+  if xml then
+    local body = xml:read("a"); xml:close()
+    check(not body:find("<TabButton", 1, true), "perk tabs are Buttons, not engine TabButtons")
+    check(body:find('name="perk_tab_profession"', 1, true) and body:find("btn19_raised_left.png", 1, true),
+      "perk Profession tab uses ndGUI button chrome")
+    check(not body:find('layout_borders="Rect(0,0,-6,0)"', 1, true), "perk tabs do not overlap")
+    check(body:find('layout_borders="Rect(0,0,4,0)"', 1, true), "perk tabs keep a gap between buttons")
+  end
+  local main = io.open(addons .. "/ndgui-perks/main.lua", "rb")
+  check(main ~= nil, "ndgui-perks ships main.lua")
+  if main then
+    local lua = main:read("a"); main:close()
+    check(lua:find("ui.add(tab_host, wrap)", 1, true), "perk tabs reparent the button wrap onto the title bar")
+    check(lua:find("ui.size(tab, tab_widths[index], 19)", 1, true), "perk tabs use the 19 px ndGUI button height")
+  end
+  local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+  local ok, err = pcall(H.load_package, "ndgui-perks")
+  check(ok, "ndgui-perks loads" .. (ok and "" or (": " .. tostring(err))))
+  if ok then
+    check(role(H, "prk.perks"), "ndgui-perks declares prk.perks")
+    local profession = H.find(H.root, "perk_tab_profession")
+    check(profession ~= nil, "perk tabs sit on the title bar with their chrome")
+    local points = { visible = true, hidden = false, available = 1, used = 0 }
+    local applied, apply_err = pcall(H.env.perks_apply, {
+      control = 1, tab = 1, header = "Perk", remove_tooltip = "", cooldown_tooltip = "",
+      can_remove = false, cooldown = 0, cooldown_text = "--:--:--",
+    }, {}, {}, points, points)
+    check(applied, "perks_apply selects a wrapped tab" .. (applied and "" or (": " .. tostring(apply_err))))
+    local group = H.find(H.root, "perk_tab_group")
+    check(group and group.selected == true, "the Group tab is selected after perks_apply")
+  end
+end
+do
   local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
   local ok, err = pcall(H.load_package, "ndgui-knowledge")
   check(ok, "ndgui-knowledge loads" .. (ok and "" or (": " .. tostring(err))))

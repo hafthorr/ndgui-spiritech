@@ -1,10 +1,16 @@
 # Progress
 
+## Perk title-bar tabs use ndGUI button chrome (2026-12-27)
+
+Profession, Group, and General on the Perk Window are wrapped 19 px Buttons with `btn19` chrome, 4 px apart. Previously they were engine `TabButton`s that drew the client tab atlas. `square_buttons.skin_perk_tabs` converts them; names stay `perk_tab_*`. `fork_windows.py` reparents each wrap onto `window_tabs`, sizes the host to 19 px with a 5 px top inset so the chrome fits the 24 px title bar, and keeps `ui.selected` on the inner Button. Widths stay 130 / 110 / 118. Research and chat title-bar tabs are still `TabButton`s. Inset panels, the cooldown PowerBar, and stock text colours on Perks are unchanged.
+
+`lua5.4 tests/test_providers.lua` checks Perks content has no TabButton, the Profession tab uses `btn19` chrome, the tabs do not overlap, Lua reparents the wrap, and `perks_apply` selects Group. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Dev client: `notum.ndgui-perks/content.xml` and `main.lua` match the tree (`version="0.5.0"` `apiVersion="0.2.0"`). Two clients were already running, so the window was not opened in game. Restart to load it.
+
 ## GMI tab gap, thin frames, date-row wells (2026-12-27)
 
 The History screenshot showed three layout faults after the full Market restyle. Stock TabButtons overlapped by 6 px; the wrapped ndGUI tabs kept that overlap, so the square buttons collided. `skin_market_tabs` now puts 4 px between tabs, and `main.lua` budgets 504 px for the row. `chrome/plate.png` is 128x32 with a 2 px border. Stretching it across a panel scaled that border with the panel, so large frames grew a thick pale band that crossed labels and buttons. Market insets and inputs now draw a 2 px fill-colour frame (`3D6F9A` / `1C3248` / `0E141B`) and keep 4 px of inner padding. Empty table hosts keep the Lua name on the inset inner view. History date rows still used `icon.xml`, so the ndGUI well showed on the short day band. `icon_column` now hides that well when `entry.day_row` is set. Stock date rows used `slot_gfx=""`, so the well was less obvious there.
 
-`lua5.4 tests/test_providers.lua` checks the tab gap, the 504 px budget, the fill-colour frames, the inset table hosts, and the date-row well hide. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Dev client: `notum.ndgui-market` matches the tree (`version="0.4.10"` `apiVersion="0.2.0"`). Restart to load it. The window was not opened in game. Not landed.
+`lua5.4 tests/test_providers.lua` checks the tab gap, the 504 px budget, the fill-colour frames, the inset table hosts, and the date-row well hide. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Landed as `da156ba`. Released as 0.5.0 (`ffc600c`, [PR 26](https://github.com/hafthorr/ndgui-spiritech/pull/26)). Dev client was replaced from `release/ndgui-0.5.0.zip` (`version="0.5.0"` `apiVersion="0.2.0"`). The four checkout files the release wraps (`alts_row.xml`, `row.xml`, `team_ncu_slot.xml`, `team_row.xml`) stay wrapped on the client. Restart to load 0.5.0.
 
 ## Perk train/remove popups are native confirmations (2026-12-27)
 

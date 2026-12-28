@@ -704,6 +704,48 @@ def fork(src, role, title):
                     "\t\t\t\t\tfill_bar(cell.bar, entry.quantity > 0 and filled / entry.quantity or 0)\n",
                     "Market/orders.lua progress",
                 )
+        if src == "Perks" and fn == first_script:
+            # square_buttons wraps the title-bar tabs. ui.find returns the Button;
+            # moving that handle leaves the chrome in perk_tabs, which is then destroyed.
+            # 19 px chrome does not fit the stock 17 px title-bar host.
+            code = must(
+                code,
+                'local tab_host = ui.find(frame.root, "window_tabs")\n'
+                "local tabs = {}\n"
+                "local tab_widths = { 130, 110, 118 }\n"
+                'for index, name in ipairs({ "profession", "group", "general" }) do\n'
+                '\tlocal tab = ui.find(strip, "perk_tab_" .. name)\n'
+                "\ttabs[index] = tab\n"
+                "\tui.size(tab, tab_widths[index], 17)\n"
+                "\tui.add(tab_host, tab)\n"
+                "\tui.on_click(tab, function()\n"
+                "\t\tgame.perks.select_tab(index - 1)\n"
+                "\tend)\n"
+                "end\n",
+                'local tab_host = ui.find(frame.root, "window_tabs")\n'
+                "ui.limits(tab_host, -1, 19, -1, 19)\n"
+                "ui.borders(tab_host, 0, 5, 0, 0)\n"
+                "local tabs = {}\n"
+                "local tab_widths = { 130, 110, 118 }\n"
+                'for index, name in ipairs({ "profession", "group", "general" }) do\n'
+                '\tlocal tab = ui.find(strip, "perk_tab_" .. name)\n'
+                "\tlocal wrap = tab\n"
+                "\tif ui.child_count(strip) > 0 then\n"
+                "\t\tlocal kid = ui.child(strip, 1)\n"
+                "\t\tif ui.child_count(kid) == 2 then\n"
+                "\t\t\twrap = kid\n"
+                "\t\tend\n"
+                "\tend\n"
+                "\ttabs[index] = tab\n"
+                "\tui.size(wrap, tab_widths[index], 19)\n"
+                "\tui.size(tab, tab_widths[index], 19)\n"
+                "\tui.add(tab_host, wrap)\n"
+                "\tui.on_click(tab, function()\n"
+                "\t\tgame.perks.select_tab(index - 1)\n"
+                "\tend)\n"
+                "end\n",
+                "Perks/main.lua",
+            )
         if src == "Achievements" and fn == first_script:
             # subcategory.xml is only the button. square_buttons wraps it, so ui.load
             # returns the frame. Text, clicks, and the check hit the button; the

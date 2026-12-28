@@ -417,6 +417,51 @@ def skin_wear_tabs(text):
     return text, n
 
 
+PERK_TAB_WIDTH = {
+    "perk_tab_profession": 130,
+    "perk_tab_group": 110,
+    "perk_tab_general": 118,
+}
+
+
+def skin_perk_tabs(text):
+    """Perk tabs sit on the title bar. Engine TabButtons draw the client tab
+    atlas, which marketplace packages cannot replace. Convert them to Buttons
+    so the wrap pass can draw ndGUI chrome. Names stay so main.lua can find
+    them. Widths match the sizes main.lua already applies. Height 19 matches
+    the smallest button slices. Stock TabButtons overlapped by 6 px; square
+    ndGUI buttons need a gap, so that overlap becomes 4 px of padding.
+    """
+    if "perk_tab_profession" not in text or "<TabButton" not in text:
+        return text, 0
+
+    def repl(m):
+        attrs = m.group(1)
+        name = re.search(r'\bname="([^"]*)"', attrs)
+        key = name.group(1) if name else ""
+        width = PERK_TAB_WIDTH.get(key)
+        if width is None:
+            return m.group(0)
+        attrs = re.sub(r'\s+target="[^"]*"', "", attrs)
+        attrs = re.sub(r'\s+layout_borders="[^"]*"', "", attrs)
+        attrs = re.sub(r'\s+min_size="[^"]*"', "", attrs)
+        attrs = re.sub(r'\s+max_size="[^"]*"', "", attrs)
+        gap = ' layout_borders="Rect(0,0,4,0)"' if key != "perk_tab_general" else ""
+        return (
+            f'<Button{attrs.rstrip()} min_size="Point({width},19)" '
+            f'max_size="Point({width},19)"{gap} />'
+        )
+
+    text, n = re.subn(r"<TabButton\b([^>]*?)/>", repl, text)
+    text = text.replace(
+        'name="perk_tabs" view_layout="horizontal" selected_on_top="true" '
+        'min_size="Point(-1,17)" max_size="Point(-1,17)"',
+        'name="perk_tabs" view_layout="horizontal" selected_on_top="true" '
+        'min_size="Point(-1,19)" max_size="Point(-1,19)"',
+    )
+    return text, n
+
+
 def skin_market_tabs(text):
     """Market tabs are engine TabButtons, which draw the client tab atlas.
     Marketplace packages cannot replace that atlas. Convert them to Buttons so
@@ -695,6 +740,8 @@ def patch_text(text, package_mode, market=False):
         text, n = unwrap_slots(text)
         count += n
         text, n = skin_wear_tabs(text)
+        count += n
+        text, n = skin_perk_tabs(text)
         count += n
         text, n = skin_market_tabs(text)
         count += n
