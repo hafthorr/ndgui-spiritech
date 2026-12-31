@@ -752,6 +752,20 @@ if ok_cc then
     end
   end
   check(research_row, "Character menu lists Research")
+  local organization_row = false
+  for _, item in ipairs(CC.menu_destinations or {}) do
+    if item.label == "Organisation" and item.window and item.window.key == "prk.organization" then
+      organization_row = true
+    end
+  end
+  check(organization_row, "Actions menu lists Organisation")
+  local vehicles_row = false
+  for _, item in ipairs(CC.menu_destinations or {}) do
+    if item.label == "Vehicles" and item.window and item.window.key == "prk.vehicles" then
+      vehicles_row = true
+    end
+  end
+  check(vehicles_row, "Character menu lists Vehicles")
 end
 
 -- Dragged pieces keep their spot: once moved, defaults stop re-placing them.
@@ -964,6 +978,109 @@ do
     check(role(H, "prk.knowledge"), "ndgui-knowledge declares prk.knowledge")
     local applied, apply_err = pcall(H.env.knowledge_apply, {}, 9)
     check(applied, "knowledge_apply runs" .. (applied and "" or (": " .. tostring(apply_err))))
+  end
+end
+do
+  local xml = io.open(addons .. "/ndgui-research/content.xml", "rb")
+  check(xml ~= nil, "ndgui-research ships content.xml")
+  if xml then
+    local body = xml:read("a"); xml:close()
+    check(not body:find("<TabButton", 1, true), "research tabs are Buttons, not engine TabButtons")
+    check(body:find('name="research_tab_allocate"', 1, true) and body:find("btn19_raised_left.png", 1, true),
+      "research Allocate tab uses ndGUI button chrome")
+    check(body:find('layout_borders="Rect(0,0,4,0)"', 1, true), "research tabs keep a gap between buttons")
+    check(not body:find("GFX_GUI_INSET", 1, true), "research content has no stock inset frame")
+    check(body:find('fill_color="0xFF3D6F9A"', 1, true), "research panels use the ndGUI frame")
+  end
+  local level = io.open(addons .. "/ndgui-research/level_row.xml", "rb")
+  if level then
+    local body = level:read("a"); level:close()
+    check(not body:find("<PowerBar", 1, true), "research level rows have no stock PowerBar")
+    check(body:find('name="research_level_bar"', 1, true), "research level fill keeps the stock bar name")
+  end
+  local main = io.open(addons .. "/ndgui-research/main.lua", "rb")
+  if main then
+    local lua = main:read("a"); main:close()
+    check(lua:find("ui.add(tab_host, wrap)", 1, true), "research tabs reparent the button wrap onto the title bar")
+    check(lua:find("fill_bar(row.bar, level.progress)", 1, true), "research sizes the ndGUI bar fills")
+  end
+  local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+  local ok, err = pcall(H.load_package, "ndgui-research")
+  check(ok, "ndgui-research loads" .. (ok and "" or (": " .. tostring(err))))
+  if ok then
+    check(role(H, "prk.research"), "ndgui-research declares prk.research")
+    local allocate = H.find(H.root, "research_tab_allocate")
+    check(allocate ~= nil, "research tabs sit on the title bar with their chrome")
+  end
+end
+do
+  local xml = io.open(addons .. "/ndgui-organization/content.xml", "rb")
+  check(xml ~= nil, "ndgui-organization ships content.xml")
+  if xml then
+    local body = xml:read("a"); xml:close()
+    check(not body:find("GFX_GUI_INSET", 1, true), "organisation content has no stock inset frame")
+    check(not body:find("<PowerBar", 1, true), "organisation content has no stock PowerBar")
+    check(body:find('name="tax_bar"', 1, true) and body:find('name="rent_bar"', 1, true),
+      "organisation tax and rent fills keep the stock bar names")
+    check(body:find("btn22_raised_left.png", 1, true), "organisation buttons use ndGUI chrome")
+    check(body:find('fill_color="0xFF3D6F9A"', 1, true), "organisation panels use the ndGUI frame")
+  end
+  local main = io.open(addons .. "/ndgui-organization/main.lua", "rb")
+  if main then
+    local lua = main:read("a"); main:close()
+    check(lua:find("fill_bar(tax_bar, state.tax_progress)", 1, true), "organisation sizes the tax bar fill")
+    check(lua:find('organization_apply', 1, true) or lua:find("function organization_apply", 1, true),
+      "organisation keeps organization_apply")
+  end
+  local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+  local ok, err = pcall(H.load_package, "ndgui-organization")
+  check(ok, "ndgui-organization loads" .. (ok and "" or (": " .. tostring(err))))
+  if ok then
+    check(role(H, "prk.organization"), "ndgui-organization declares prk.organization")
+    local applied, apply_err = pcall(H.env.organization_apply, {
+      notice = "", reference = 1,
+      name = "Test Org", message = "", information = "", credits = "0", tax = "0",
+      tax_due = "", rent = "", rent_due = "", tower = "", quality = "",
+      vote_question = "", vote_status = "", debt = "0", online = "1 / 1",
+      tax_progress = 0, rent_progress = 0, owes = false, side = "clan",
+      can_create = false, can_edit = false, leads = false, can_invite = false,
+      manages_alts = false, can_start_vote = false, can_stop_vote = false, can_vote = false,
+    }, {})
+    check(applied, "organization_apply draws a roster window" .. (applied and "" or (": " .. tostring(apply_err))))
+    local rostered, roster_err = pcall(H.env.organization_roster, {})
+    check(rostered, "organization_roster runs" .. (rostered and "" or (": " .. tostring(roster_err))))
+  end
+end
+do
+  local xml = io.open(addons .. "/ndgui-vehicles/content.xml", "rb")
+  check(xml ~= nil, "ndgui-vehicles ships content.xml")
+  if xml then
+    local body = xml:read("a"); xml:close()
+    check(not body:find("GFX_GUI_INSET", 1, true), "vehicles content has no stock inset frame")
+    check(body:find('name="close"', 1, true) and body:find("btn22_raised_left.png", 1, true),
+      "vehicles Close keeps its name and uses ndGUI chrome")
+    check(body:find('fill_color="0xFF3D6F9A"', 1, true), "vehicles panels use the ndGUI frame")
+  end
+  local row = io.open(addons .. "/ndgui-vehicles/row.xml", "rb")
+  if row then
+    local body = row:read("a"); row:close()
+    check(body:find('name="vehicle"', 1, true) and body:find("ndgui_btnwrap", 1, true),
+      "vehicle rows are wrapped ndGUI buttons")
+  end
+  local main = io.open(addons .. "/ndgui-vehicles/main.lua", "rb")
+  if main then
+    local lua = main:read("a"); main:close()
+    check(lua:find('ui.find(root, "vehicle")', 1, true), "vehicles rows bind the inner button")
+  end
+  local H = Mock.new(addons, core, { width = W, height = Hh, loose = true })
+  local ok, err = pcall(H.load_package, "ndgui-vehicles")
+  check(ok, "ndgui-vehicles loads" .. (ok and "" or (": " .. tostring(err))))
+  if ok then
+    check(role(H, "prk.vehicles"), "ndgui-vehicles declares prk.vehicles")
+    local applied, apply_err = pcall(H.env.vehicles_apply, {
+      riding = false, notice = "", can_order = true, ride = 0,
+    }, { { reference = 1, name = "Yalm", description = "A Yalm.", allowed = true } })
+    check(applied, "vehicles_apply lists a vehicle" .. (applied and "" or (": " .. tostring(apply_err))))
   end
 end
 do
@@ -1812,6 +1929,8 @@ do
     local src = main:read("a"); main:close()
     check(src:find('ui.require("notum.ndgui-lib/slot_cells")', 1, true),
       "inventory uses notum.ndgui-lib/slot_cells")
+    check(src:find("entry.inactive", 1, true),
+      "inventory fades a held item that has no effect")
   end
   local cells = io.open(addons .. "/ndgui-lib/lua/slot_cells.lua", "rb")
   check(cells ~= nil, "ndgui-lib ships slot_cells.lua")

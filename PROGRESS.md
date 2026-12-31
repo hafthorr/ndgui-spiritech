@@ -1,5 +1,15 @@
 # Progress
 
+## Lost Eden client 0.3.25: Organisation, Vehicles, inventory fade (2026-12-31)
+
+The launcher patched the dev client from 0.3.23 to 0.3.25. Addon API is still 0.2.0. Stock Control Center now requires `prk.organization` and `prk.vehicles`, and lists Organisation on Actions and Vehicles on Character. The ndGUI Control Center now requires those destinations, lists Organisation after Achievements, lists Vehicles after Research, and lights the Actions button when Organisation is open. The menus open whichever provider currently owns the role.
+
+A probe client loaded `notum.ndgui-organization` and `notum.ndgui-vehicles`. Both were ignored: `The UI package provides an unsupported role.` Research, Achievements, and Team Search are still ignored the same way. The packages stay in the suite. Stock Organisation and Vehicles windows remain in use. Prefs were not written. `Client.xml` was not touched.
+
+Forked packages and `ndgui-lib/lua/table.lua` were regenerated from 0.3.25 stock. Inventory now fades a slot when `entry.inactive` is true, matching stock. Organisation, Vehicles, and Research use the ndGUI frame, wrapped buttons, DarkTech insets, and ndGUI bar fills. Research title-bar tabs are wrapped 19 px Buttons, 4 px apart, reparented onto `window_tabs` the same way as Perks. Vehicle rows bind the inner `vehicle` button. Organisation keeps `organization_apply` / `organization_roster`. Vehicles keeps `vehicles_apply` and the content Close button.
+
+`lua5.4 tests/test_providers.lua` checks the new Control Center rows, the Organisation / Vehicles / Research restyle, and the inventory `entry.inactive` fade. `test_button_wrap.lua`, `test_table_window.lua`, `test_ndgui.lua`, `test_view.lua`, `test_intel.lua`, and `test_item_profession.lua` also pass. Dev client: regenerated `notum.ndgui-*` folders match the tree (`version="0.5.0"` `apiVersion="0.2.0"`), plus the two new packages. The seven release-wrapped files stay the built copies on the client. The original game session was left running. Restart to load the new Control Center menus and regenerated windows.
+
 ## Perk title-bar tabs use ndGUI button chrome (2026-12-27)
 
 Profession, Group, and General on the Perk Window are wrapped 19 px Buttons with `btn19` chrome, 4 px apart. Previously they were engine `TabButton`s that drew the client tab atlas. `square_buttons.skin_perk_tabs` converts them; names stay `perk_tab_*`. `fork_windows.py` reparents each wrap onto `window_tabs`, sizes the host to 19 px with a 5 px top inset so the chrome fits the 24 px title bar, and keeps `ui.selected` on the inner Button. Widths stay 130 / 110 / 118. Research and chat title-bar tabs are still `TabButton`s. Inset panels, the cooldown PowerBar, and stock text colours on Perks are unchanged.

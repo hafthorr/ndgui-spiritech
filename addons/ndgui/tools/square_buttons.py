@@ -462,6 +462,51 @@ def skin_perk_tabs(text):
     return text, n
 
 
+RESEARCH_TAB_WIDTH = {
+    "research_tab_allocate": 132,
+    "research_tab_available": 136,
+    "research_tab_finished": 132,
+}
+
+
+def skin_research_tabs(text):
+    """Research tabs sit on the title bar. Engine TabButtons draw the client tab
+    atlas, which marketplace packages cannot replace. Convert them to Buttons
+    so the wrap pass can draw ndGUI chrome. Names stay so main.lua can find
+    them. Widths match the sizes main.lua already applies. Height 19 matches
+    the smallest button slices. Square ndGUI buttons need a gap, so 4 px of
+    padding sits between tabs.
+    """
+    if "research_tab_allocate" not in text or "<TabButton" not in text:
+        return text, 0
+
+    def repl(m):
+        attrs = m.group(1)
+        name = re.search(r'\bname="([^"]*)"', attrs)
+        key = name.group(1) if name else ""
+        width = RESEARCH_TAB_WIDTH.get(key)
+        if width is None:
+            return m.group(0)
+        attrs = re.sub(r'\s+target="[^"]*"', "", attrs)
+        attrs = re.sub(r'\s+layout_borders="[^"]*"', "", attrs)
+        attrs = re.sub(r'\s+min_size="[^"]*"', "", attrs)
+        attrs = re.sub(r'\s+max_size="[^"]*"', "", attrs)
+        gap = ' layout_borders="Rect(0,0,4,0)"' if key != "research_tab_finished" else ""
+        return (
+            f'<Button{attrs.rstrip()} min_size="Point({width},19)" '
+            f'max_size="Point({width},19)"{gap} />'
+        )
+
+    text, n = re.subn(r"<TabButton\b([^>]*?)/>", repl, text)
+    text = text.replace(
+        'name="research_tabs" view_layout="horizontal" selected_on_top="true" '
+        'min_size="Point(-1,17)" max_size="Point(-1,17)"',
+        'name="research_tabs" view_layout="horizontal" selected_on_top="true" '
+        'min_size="Point(-1,19)" max_size="Point(-1,19)"',
+    )
+    return text, n
+
+
 def skin_market_tabs(text):
     """Market tabs are engine TabButtons, which draw the client tab atlas.
     Marketplace packages cannot replace that atlas. Convert them to Buttons so
@@ -515,6 +560,20 @@ MARKET_RECOLOR = {
     "FFFFCC": "C6A24E", "0xFFFFCC": "C6A24E",
     "3C6A74": "3D6F9A", "0x3C6A74": "3D6F9A",
 }
+WINDOW_RECOLOR = dict(MARKET_RECOLOR)
+WINDOW_RECOLOR.update({
+    "88AAAA": "7F9BB0", "0x88AAAA": "7F9BB0",
+    "F2F25C": "C6A24E", "0xF2F25C": "C6A24E",
+    "FFFF66": "C6A24E", "0xFFFF66": "C6A24E",
+    "CCFFFF": "C5D7E6", "0xCCFFFF": "C5D7E6",
+    "B0B0B0": "7F9BB0", "0xB0B0B0": "7F9BB0",
+    "808080": "7F9BB0", "0x808080": "7F9BB0",
+})
+WINDOW_MARKERS = (
+    'name="organization_content"', 'name="vehicles_content"', 'name="research"',
+    'name="research_level_row"', 'name="research_line_row"', 'name="advantage"',
+    'name="vehicle"',
+)
 MARKET_COLOR_ATTR = re.compile(r'\b(color|tint|hover_color|fill_color)="([^"]*)"')
 MARKET_MARKERS = (
     'name="market_content"', 'name="browse_root"', 'name="sell_root"',
@@ -530,6 +589,10 @@ def market_xml(text):
         "market" in text or "browse_" in text or "sell_" in text or "work_" in text
         or "history_" in text or "order_" in text or "carried_" in text or "filter_" in text
     )
+
+
+def window_xml(text):
+    return any(mark in text for mark in WINDOW_MARKERS)
 
 
 def _drop_attr(attrs, name):
@@ -706,11 +769,76 @@ def skin_market_bars(text):
     return text2, n
 
 
+def skin_window_bars(text):
+    """PowerBars draw the stock bar atlas. Replace them with ndGUI track and fill.
+    The fill keeps the old name so Lua can size it.
+    """
+    n = 0
+    fills = {
+        "tax_bar": "xp_h.png",
+        "rent_bar": "np_h.png",
+        "research_level_bar": "np_h.png",
+        "research_line_bar": "np_h.png",
+    }
+
+    def repl(m):
+        nonlocal n
+        name, attrs = m.group(1), m.group(2)
+        fill = fills.get(name)
+        if fill is None:
+            return m.group(0)
+        n += 1
+        keep = []
+        for attr_name in ("min_size", "max_size", "v_alignment", "h_alignment", "layout_borders", "weight"):
+            value = re.search(r'\b' + attr_name + r'="([^"]*)"', attrs)
+            if value:
+                keep.append(f'{attr_name}="{value.group(1)}"')
+        extra = (" " + " ".join(keep)) if keep else ""
+        height = 12
+        size = re.search(r'\bmax_size="Point\(-?\d+,(-?\d+)\)"', attrs)
+        if size and int(size.group(1)) > 0:
+            height = int(size.group(1))
+        return (
+            f'<View view_layout="stacked"{extra}>'
+            f'<BitmapView interactive="false" image="{MARKET_LIB}bars/track_thin.png" />'
+            f'<BitmapView name="{name}" interactive="false" image="{MARKET_LIB}bars/{fill}" '
+            f'h_alignment="left" min_size="Point(0,{height})" max_size="Point(-1,{height})" />'
+            f"</View>"
+        )
+
+    text = re.sub(r'<PowerBar name="([^"]+)"([^>]*)/>', repl, text)
+    return text, n
+
+
 def skin_market_colors(text):
     return MARKET_COLOR_ATTR.sub(
         lambda m: f'{m.group(1)}="{MARKET_RECOLOR.get(m.group(2), m.group(2))}"',
         text,
     )
+
+
+def skin_window_colors(text):
+    return MARKET_COLOR_ATTR.sub(
+        lambda m: f'{m.group(1)}="{WINDOW_RECOLOR.get(m.group(2), m.group(2))}"',
+        text,
+    )
+
+
+def skin_window(text):
+    if not window_xml(text) and "GFX_GUI_INSET" not in text and "<PowerBar" not in text:
+        return text, 0
+    if not window_xml(text):
+        return text, 0
+    n = 0
+    text, c = skin_market_insets(text)
+    n += c
+    text, c = skin_window_bars(text)
+    n += c
+    recoloured = skin_window_colors(text)
+    if recoloured != text:
+        n += 1
+        text = recoloured
+    return text, n
 
 
 def skin_market(text):
@@ -732,7 +860,7 @@ def skin_market(text):
     return text, n
 
 
-def patch_text(text, package_mode, market=False):
+def patch_text(text, package_mode, market=False, window=False):
     count = 0
     if package_mode:
         text, n = unwrap_buttons(text)
@@ -743,10 +871,15 @@ def patch_text(text, package_mode, market=False):
         count += n
         text, n = skin_perk_tabs(text)
         count += n
+        text, n = skin_research_tabs(text)
+        count += n
         text, n = skin_market_tabs(text)
         count += n
         if market:
             text, n = skin_market(text)
+            count += n
+        if window:
+            text, n = skin_window(text)
             count += n
 
     skin = skin_package if package_mode else skin_atlas
@@ -804,6 +937,11 @@ def patch_text(text, package_mode, market=False):
             if recoloured != text:
                 count += 1
                 text = recoloured
+        if window:
+            recoloured = skin_window_colors(text)
+            if recoloured != text:
+                count += 1
+                text = recoloured
 
     return text, count
 
@@ -813,8 +951,17 @@ MARKER = "NDGUI"
 
 def patch(path, source=None, package_mode=True):
     text = open(source or path, encoding="utf-8").read()
-    market = "ndgui-market" in path.replace("\\", "/") or "notum.ndgui-market" in path.replace("\\", "/")
-    new, n = patch_text(text, package_mode, market=market)
+    normalized = path.replace("\\", "/")
+    market = "ndgui-market" in normalized or "notum.ndgui-market" in normalized
+    window = any(
+        token in normalized
+        for token in (
+            "ndgui-organization", "notum.ndgui-organization",
+            "ndgui-vehicles", "notum.ndgui-vehicles",
+            "ndgui-research", "notum.ndgui-research",
+        )
+    )
+    new, n = patch_text(text, package_mode, market=market, window=window)
     if new != text or source:
         open(path, "w", encoding="utf-8", newline="\n").write(new)
     return n
