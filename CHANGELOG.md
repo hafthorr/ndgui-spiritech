@@ -9,6 +9,14 @@ Versions follow Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+## 0.5.1
+
+- **Perks:** Profession, Group, and General on the Perk Window now use ndGUI button chrome. Previously they were engine tab buttons that drew the client tab atlas. This is now fixed.
+- **Control Center:** The Actions menu now lists Organisation after Achievements, and the Character menu now lists Vehicles after Research. Previously those rows were missing, so the ndGUI Control Center could not open the new windows. This is now fixed.
+- **Inventory:** A held item that has no effect now fades, the same as the stock inventory. Previously the generated inventory faded only over-equipped items and search misses. This is now fixed.
+- **Organisation:** Organisation stays the stock window until the game accepts the ndGUI package. The suite includes Notum Dovvetech Organisation.
+- **Vehicles:** Vehicles stays the stock window until the game accepts the ndGUI package. The suite includes Notum Dovvetech Vehicles.
+
 ## 0.5.0
 
 - **Planet Map:** The planet map title menu and right-click menu now include Weather, and the legend appears under the map while it is on. Previously those menus had no Weather entry, so the overlay the stock map draws never turned on. This is now fixed.
