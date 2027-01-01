@@ -37,6 +37,8 @@ ROLES = {
     "Research": ("prk.research", "Research"),
     "TeamSearch": ("prk.team-search", "Team Search"),
     "Knowledge": ("prk.knowledge", "Knowledge"),
+    "Organization": ("prk.organization", "Organisation"),
+    "Vehicles": ("prk.vehicles", "Vehicles"),
 }
 
 # Packages ndGUI owns by hand (never overwritten by this script).
@@ -704,6 +706,215 @@ def fork(src, role, title):
                     "\t\t\t\t\tfill_bar(cell.bar, entry.quantity > 0 and filled / entry.quantity or 0)\n",
                     "Market/orders.lua progress",
                 )
+        if src == "Perks" and fn == first_script:
+            # square_buttons wraps the title-bar tabs. ui.find returns the Button;
+            # moving that handle leaves the chrome in perk_tabs, which is then destroyed.
+            # 19 px chrome does not fit the stock 17 px title-bar host.
+            code = must(
+                code,
+                'local tab_host = ui.find(frame.root, "window_tabs")\n'
+                "local tabs = {}\n"
+                "local tab_widths = { 130, 110, 118 }\n"
+                'for index, name in ipairs({ "profession", "group", "general" }) do\n'
+                '\tlocal tab = ui.find(strip, "perk_tab_" .. name)\n'
+                "\ttabs[index] = tab\n"
+                "\tui.size(tab, tab_widths[index], 17)\n"
+                "\tui.add(tab_host, tab)\n"
+                "\tui.on_click(tab, function()\n"
+                "\t\tgame.perks.select_tab(index - 1)\n"
+                "\tend)\n"
+                "end\n",
+                'local tab_host = ui.find(frame.root, "window_tabs")\n'
+                "ui.limits(tab_host, -1, 19, -1, 19)\n"
+                "ui.borders(tab_host, 0, 5, 0, 0)\n"
+                "local tabs = {}\n"
+                "local tab_widths = { 130, 110, 118 }\n"
+                'for index, name in ipairs({ "profession", "group", "general" }) do\n'
+                '\tlocal tab = ui.find(strip, "perk_tab_" .. name)\n'
+                "\tlocal wrap = tab\n"
+                "\tif ui.child_count(strip) > 0 then\n"
+                "\t\tlocal kid = ui.child(strip, 1)\n"
+                "\t\tif ui.child_count(kid) == 2 then\n"
+                "\t\t\twrap = kid\n"
+                "\t\tend\n"
+                "\tend\n"
+                "\ttabs[index] = tab\n"
+                "\tui.size(wrap, tab_widths[index], 19)\n"
+                "\tui.size(tab, tab_widths[index], 19)\n"
+                "\tui.add(tab_host, wrap)\n"
+                "\tui.on_click(tab, function()\n"
+                "\t\tgame.perks.select_tab(index - 1)\n"
+                "\tend)\n"
+                "end\n",
+                "Perks/main.lua",
+            )
+        if src == "Research" and fn == first_script:
+            # square_buttons wraps the title-bar tabs. ui.find returns the Button;
+            # moving that handle leaves the chrome in research_tabs, which is then destroyed.
+            # 19 px chrome does not fit the stock 17 px title-bar host.
+            code = must(
+                code,
+                'local tab_host = ui.find(frame.root, "window_tabs")\n'
+                "local tab_widths = { allocate = 132, available = 136, finished = 132 }\n"
+                'for _, name in ipairs({ "allocate", "available", "finished" }) do\n'
+                '\tpages[name] = ui.find(content, "research_page_" .. name)\n'
+                '\tlocal tab = ui.find(strip, "research_tab_" .. name)\n'
+                "\ttabs[name] = tab\n"
+                "\tui.size(tab, tab_widths[name], 17)\n"
+                "\tui.add(tab_host, tab)\n"
+                "\tui.on_click(tab, function()\n"
+                "\t\tselect_tab(name)\n"
+                "\tend)\n"
+                "end\n",
+                'local tab_host = ui.find(frame.root, "window_tabs")\n'
+                "ui.limits(tab_host, -1, 19, -1, 19)\n"
+                "ui.borders(tab_host, 0, 5, 0, 0)\n"
+                "local tab_widths = { allocate = 132, available = 136, finished = 132 }\n"
+                'for _, name in ipairs({ "allocate", "available", "finished" }) do\n'
+                '\tpages[name] = ui.find(content, "research_page_" .. name)\n'
+                '\tlocal tab = ui.find(strip, "research_tab_" .. name)\n'
+                "\tlocal wrap = tab\n"
+                "\tif ui.child_count(strip) > 0 then\n"
+                "\t\tlocal kid = ui.child(strip, 1)\n"
+                "\t\tif ui.child_count(kid) == 2 then\n"
+                "\t\t\twrap = kid\n"
+                "\t\tend\n"
+                "\tend\n"
+                "\ttabs[name] = tab\n"
+                "\tui.size(wrap, tab_widths[name], 19)\n"
+                "\tui.size(tab, tab_widths[name], 19)\n"
+                "\tui.add(tab_host, wrap)\n"
+                "\tui.on_click(tab, function()\n"
+                "\t\tselect_tab(name)\n"
+                "\tend)\n"
+                "end\n",
+                "Research/main.lua tabs",
+            )
+            fill_bar = (
+                "local function fill_bar(bar, fraction)\n"
+                "\tlocal width = ui.parent_width(bar)\n"
+                "\tif not width or width < 1 then width = ui.desired_width(bar) end\n"
+                "\tif not width or width < 1 then width = 80 end\n"
+                "\tlocal height = ui.parent_height(bar)\n"
+                "\tif not height or height < 1 then height = 13 end\n"
+                "\tui.size(bar, math.max(0, math.floor(width * fraction + 0.5)), height)\n"
+                "end\n"
+            )
+            code = must(
+                code,
+                "local SHARE_STEPS = 100\n",
+                fill_bar + "local SHARE_STEPS = 100\n",
+                "Research/main.lua fill_bar",
+            )
+            code = must(
+                code,
+                "\t\tui.progress(row.bar, level and level.progress or 0)\n"
+                "\t\tui.bar_tint(row.bar, tint)\n",
+                "\t\tfill_bar(row.bar, level and level.progress or 0)\n"
+                "\t\tui.graphic_tint(row.bar, tint ~= \"\" and tint or \"#FFFFFF\")\n",
+                "Research/main.lua line bar",
+            )
+            code = must(
+                code,
+                "\t\tui.progress(row.bar, level.progress)\n",
+                "\t\tfill_bar(row.bar, level.progress)\n",
+                "Research/main.lua level bar",
+            )
+            code = (
+                code.replace("#FFFFFF", "#C5D7E6")
+                .replace("#FFFFCC", "#C6A24E")
+                .replace("#808080", "#7F9BB0")
+            )
+        if src == "Organization" and fn == first_script:
+            fill_bar = (
+                "local function fill_bar(bar, fraction)\n"
+                "\tlocal width = ui.parent_width(bar)\n"
+                "\tif not width or width < 1 then width = ui.desired_width(bar) end\n"
+                "\tif not width or width < 1 then width = 96 end\n"
+                "\tlocal height = ui.parent_height(bar)\n"
+                "\tif not height or height < 1 then height = 10 end\n"
+                "\tui.size(bar, math.max(0, math.floor(width * fraction + 0.5)), height)\n"
+                "end\n"
+            )
+            code = must(
+                code,
+                'local tax_bar, rent_bar = ui.find(content, "tax_bar"), ui.find(content, "rent_bar")\n',
+                'local tax_bar, rent_bar = ui.find(content, "tax_bar"), ui.find(content, "rent_bar")\n' + fill_bar,
+                "Organization/main.lua fill_bar",
+            )
+            code = must(
+                code,
+                "\tui.progress(tax_bar, state.tax_progress)\n"
+                "\tui.progress(rent_bar, state.rent_progress)\n",
+                "\tfill_bar(tax_bar, state.tax_progress)\n"
+                "\tfill_bar(rent_bar, state.rent_progress)\n",
+                "Organization/main.lua bars",
+            )
+            code = (
+                code.replace("#FFFFFF", "#C5D7E6")
+                .replace("#88AAAA", "#7F9BB0")
+            )
+        if src == "Vehicles" and fn == first_script:
+            # row.xml is only the button. square_buttons wraps it, so ui.load
+            # returns the frame. Text, clicks, and selection hit the button; the
+            # frame is what gets added and destroyed.
+            code = must(
+                code,
+                "\tfor index, row in ipairs(rows) do\n"
+                "\t\tui.selected(row, vehicles[index].reference == selected)\n"
+                "\tend\n",
+                "\tfor index, row in ipairs(rows) do\n"
+                "\t\tui.selected(row.button, vehicles[index].reference == selected)\n"
+                "\tend\n",
+                "Vehicles/main.lua selected",
+            )
+            code = must(
+                code,
+                "local function create_row(index)\n"
+                '\tlocal row = ui.load("row.xml")\n'
+                "\tui.add(host, row)\n"
+                "\tui.on_click(row, function()\n"
+                "\t\tselected = vehicles[index].reference\n"
+                "\t\trefresh()\n"
+                "\tend)\n"
+                "\treturn row\n"
+                "end\n",
+                "local function create_row(index)\n"
+                '\tlocal root = ui.load("row.xml")\n'
+                '\tlocal row = { root = root, button = ui.find(root, "vehicle") }\n'
+                "\tui.add(host, root)\n"
+                "\tui.on_click(row.button, function()\n"
+                "\t\tselected = vehicles[index].reference\n"
+                "\t\trefresh()\n"
+                "\tend)\n"
+                "\treturn row\n"
+                "end\n",
+                "Vehicles/main.lua create_row",
+            )
+            code = must(
+                code,
+                "\twhile #rows > #vehicles do\n"
+                "\t\tui.destroy(rows[#rows])\n"
+                "\t\trows[#rows] = nil\n"
+                "\tend\n"
+                "\tfor index, vehicle in ipairs(vehicles) do\n"
+                "\t\trows[index] = rows[index] or create_row(index)\n"
+                "\t\tui.text(rows[index], vehicle.name)\n"
+                "\tend\n",
+                "\twhile #rows > #vehicles do\n"
+                "\t\tui.destroy(rows[#rows].root)\n"
+                "\t\trows[#rows] = nil\n"
+                "\tend\n"
+                "\tfor index, vehicle in ipairs(vehicles) do\n"
+                "\t\trows[index] = rows[index] or create_row(index)\n"
+                "\t\tui.text(rows[index].button, vehicle.name)\n"
+                "\tend\n",
+                "Vehicles/main.lua rows",
+            )
+            code = (
+                code.replace("#FFFFFF", "#C5D7E6")
+                .replace("#FFFF66", "#C6A24E")
+            )
         if src == "Achievements" and fn == first_script:
             # subcategory.xml is only the button. square_buttons wraps it, so ui.load
             # returns the frame. Text, clicks, and the check hit the button; the
